@@ -1,216 +1,100 @@
-import { useParams, useNavigate } from "react-router";
-import styles from "./ProductDetailAdmin.module.css";
 import { useEffect, useState } from "react";
-import {
-  getProductById,
-  getProducts,
-  updateProduct,
-} from "../../request/product";
-import EditIcon from "@mui/icons-material/Edit";
-import { IconButton, Skeleton } from "@mui/material";
-import paleta from "../../assets/images/Paleta";
-import CheckIcon from "@mui/icons-material/Check";
-import filterEmpty from "../../utils/FilterEmptyProps";
-import axios from "axios";
-import { getAllProducts } from "../../redux/actions";
-import { validateUpdateProduct } from "../../utils/validateUpdateProduct";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import AdminPage from "../../components/adminPage/AdminPage";
+import Field from "../../components/field/Field";
+import Loader from "../../components/loader/Loader";
+import Nail from "../../components/nail/Nail";
+import { getProductById, updateProduct } from "../../request/product";
+import { cleanText } from "../../utils/format";
+import { colorById } from "../../utils/muestrario";
+import { hasErrors, validateProductUpdate } from "../../utils/validateAdmin";
+import styles from "../../components/adminPage/AdminPage.module.css";
+import ui from "../../styles/ui.module.css";
 
 export default function ProductDetailAdmin() {
   const { id } = useParams();
-  const [product, setProduct] = useState({});
-  const [editMode, setEditMode] = useState(false);
   const navigate = useNavigate();
+  const [product, setProduct] = useState(null);
+  const [form, setForm] = useState(null);
+  const [failure, setFailure] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    getProductById(id).then(({ data }) => setProduct(data));
-  }, []);
+    getProductById(id).then((res) => {
+      if (!res?.data?.id) return setFailure("No encontramos ese producto.");
+      const { name, price, discount, stock } = res.data;
+      setProduct(res.data);
+      setForm({ name, price: String(price), discount: String(discount || 0), stock: String(stock) });
+    });
+  }, [id]);
 
-  const handleClick = async () => {
-    if (editMode) {
-      if (errors.name && errors.stock && errors.price && errors.discount)
-        return;
-      const modifiedProduct = filterEmpty(editedData);
-      await updateProduct(id, modifiedProduct);
-      getAllProducts(await getProducts().data);
-      setEditMode(!editMode);
-      navigate(`/dashboardAdmin/products_control/`);
-    } else {
-      setEditMode(!editMode);
-    }
-  };
+  if (!form)
+    return (
+      <AdminPage title="Producto">
+        {failure ? <p>{failure}</p> : <Loader />}
+      </AdminPage>
+    );
 
-  const [editedData, setEditedData] = useState({
-    name: "",
-    stock: "",
-    price: "",
-    discount: "",
+  const errors = validateProductUpdate({ ...product, ...form });
+  const fieldProps = (name) => ({
+    value: form[name],
+    error: errors[name],
+    onChange: (e) => setForm({ ...form, [name]: e.target.value }),
   });
 
-  const [errors, setErrors] = useState({
-    name: "",
-    stock: "",
-    price: "",
-    discount: "",
-  });
-
-  const handleChange = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const property = e.target.name;
-    const value = e.target.value;
-    setEditedData({ ...editedData, [property]: value });
-    validateUpdateProduct({ ...editedData, [property]: value }, setErrors);
+    if (hasErrors(errors)) return;
+    setSaving(true);
+    setFailure("");
+    const response = await updateProduct(id, {
+      name: form.name.trim(),
+      price: Number(form.price),
+      discount: Number(form.discount),
+      stock: Number(form.stock),
+      state: product.state,
+    });
+    setSaving(false);
+    if (response) return navigate("/dashboardAdmin/products_control");
+    setFailure(
+      "No pudimos guardar los cambios. Revisa que no haya otro producto con ese nombre."
+    );
   };
 
   return (
-    <div className={styles.container}>
-      <div className={styles.card}>
-        <IconButton onClick={handleClick}>
-          {!editMode ? (
-            <EditIcon style={{ fill: paleta.accent1 }} />
-          ) : (
-            <CheckIcon style={{ fill: paleta.accent1 }} />
+    <AdminPage
+      title={cleanText(product.name)}
+      action={
+        <Link to={`/detailProduct/${id}`} className={ui.secondary}>
+          Ver en la tienda
+        </Link>
+      }
+    >
+      <form className={styles.form} noValidate onSubmit={handleSubmit}>
+        <div className={styles.fields}>
+          <Field label="Nombre" {...fieldProps("name")} />
+          <div className={styles.pair}>
+            <Field label="Precio ($)" type="number" min="0" step="0.01" {...fieldProps("price")} />
+            <Field label="Descuento ($)" type="number" min="0" step="0.01" {...fieldProps("discount")} />
+            <Field label="Unidades" type="number" min="0" step="1" {...fieldProps("stock")} />
+          </div>
+          {failure && (
+            <p role="alert" className={ui.error}>
+              {failure}
+            </p>
           )}
-        </IconButton>
-        <div className={styles.titulo}>
-          <h1>Product #{product.id}</h1>
-          {editMode ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-              }}
-            >
-              <input
-                type="text"
-                placeholder={product.name}
-                name="name"
-                value={editedData.name}
-                onChange={(e) => handleChange(e)}
-              />
-              <span
-                style={errors.name ? { opacity: 1 } : { opacity: 0 }}
-                className={styles.error}
-              >
-                Invalid
-              </span>
-            </div>
-          ) : (
-            <h3>{product.name}</h3>
-          )}
+          <button
+            type="submit"
+            className={ui.button}
+            disabled={saving || hasErrors(errors)}
+          >
+            {saving ? "Guardando…" : "Guardar cambios"}
+          </button>
         </div>
-        <div className={styles.important}>
-          <div className={styles.dataImportante}>
-            <h1>Stock</h1>
-            {editMode ? (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                }}
-              >
-                <input
-                  type="number"
-                  step={1}
-                  placeholder={product.stock}
-                  name="stock"
-                  value={editedData.stock}
-                  onChange={(e) => handleChange(e)}
-                />
-                <span
-                  style={errors.stock ? { opacity: 1 } : { opacity: 0 }}
-                  className={styles.error}
-                >
-                  Invalid
-                </span>
-              </div>
-            ) : (
-              <h3
-                style={
-                  product.stock < 10 ? { color: "red" } : { color: "green" }
-                }
-              >
-                {product.stock}
-              </h3>
-            )}
-          </div>
-          <div className={styles.dataImportante}>
-            <h1>Price</h1>
-            {editMode ? (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                }}
-              >
-                <input
-                  type="text"
-                  placeholder={product.price}
-                  name="price"
-                  value={editedData.price}
-                  onChange={(e) => handleChange(e)}
-                />
-                <span
-                  style={errors.price ? { opacity: 1 } : { opacity: 0 }}
-                  className={styles.error}
-                >
-                  Invalid
-                </span>
-              </div>
-            ) : (
-              <h3>${product.price}</h3>
-            )}
-          </div>
+        <div className={styles.image}>
+          <Nail src={product.image} alt="" color={colorById(product.id)} />
         </div>
-        <div className={styles.otro}>
-          <div className={styles.otraData}>
-            <h1>Discount</h1>
-            {editMode ? (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                }}
-              >
-                <input
-                  type="text"
-                  placeholder={
-                    product.discount ? `${product.discount}%` : "none"
-                  }
-                  name="discount"
-                  value={editedData.discount}
-                  onChange={(e) => handleChange(e)}
-                />
-                <span
-                  style={errors.discount ? { opacity: 1 } : { opacity: 0 }}
-                  className={styles.error}
-                >
-                  Invalid
-                </span>
-              </div>
-            ) : (
-              <h3>{product.discount ? `${product.discount}%` : "none"}</h3>
-            )}
-          </div>
-          <div className={styles.otraData}>
-            <h1>Rate</h1>
-            <h3>{product && product.rate && product.rate.toFixed(2)}</h3>
-          </div>
-        </div>
-        <h1>Gallery:</h1>
-        {product.image ? (
-          <img
-            style={{ width: "10rem" }}
-            src={product.image}
-            alt={product.name}
-          />
-        ) : (
-          <Skeleton width={"10rem"} />
-        )}
-      </div>
-    </div>
+      </form>
+    </AdminPage>
   );
 }

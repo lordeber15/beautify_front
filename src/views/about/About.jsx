@@ -1,23 +1,27 @@
+import { Link } from "react-router-dom";
+import ui from "../../styles/ui.module.css";
 import styles from "./About.module.css";
 
 function About() {
   return (
-    <div className={styles.Container}>
-      <div className={styles.QuienesSomos}>
-        <h1>about us?</h1>
+    <main className={styles.about}>
+      <div className={styles.text}>
+        <h1 className={ui.title}>Nosotros</h1>
         <p>
-          In <strong>Beautify</strong>, we are a company dedicated to offering
-          high-quality beauty products and services. We take pride in being a
-          reference in the cosmetics industry, providing our customers with a
-          wide range of products and services that help enhance their beauty and
-          confidence. Our mission is to provide innovative and effective beauty
-          solutions that meet the individual needs of each customer. We are
-          committed to carefully selecting the best products in the market,
-          working with recognized brands and quality formulations to ensure
-          exceptional results.
+          En Beautify ofrecemos productos y servicios de belleza de alta calidad.
+          Nos enorgullece ser una referencia en cosmética y acompañar a cada
+          persona con opciones que realzan su belleza y su confianza.
         </p>
+        <p>
+          Nuestra misión es dar soluciones innovadoras y eficaces para lo que
+          cada quien necesita. Por eso elegimos con cuidado los mejores productos
+          del mercado y trabajamos con marcas reconocidas y fórmulas de calidad.
+        </p>
+        <Link to="/services" className={ui.button}>
+          Reservar un servicio
+        </Link>
       </div>
-    </div>
+    </main>
   );
 }
 

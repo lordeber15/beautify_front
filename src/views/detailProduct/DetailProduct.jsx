@@ -1,289 +1,196 @@
-import { useDispatch } from "react-redux";
-import { Stack, Rating, Skeleton } from "@mui/material";
-import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useParams } from "react-router-dom";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import styles from "./DetailProduct.module.css";
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { getProductById } from "../../request/product";
-import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
+import ui from "../../styles/ui.module.css";
+import Loader from "../../components/loader/Loader";
+import NotFound from "../../components/notFound/NotFound";
+import Notice from "../../components/notice/Notice";
+import Reviews from "../../components/reviews/Reviews";
+import SectionCards from "../../components/sectionCards/SectionCards";
+import Stepper from "../../components/stepper/Stepper";
 import ImageComponent from "../../components/imageComponent/ImageComponent";
 import productDefault from "../../assets/images/camera-icon.png";
-import { useSelector } from "react-redux";
-import SectionCards from "../../components/sectionCards/SectionCards";
-import AlertAddCart from "../../components/alertAddCart/AlertAddCart";
-import useToggle from "../../hooks/useToggle";
+import { getProductById } from "../../request/product";
+import {
+  createFavorite,
+  deleteFavorite,
+  getFavorites,
+} from "../../request/favorites";
 import { showError } from "../../redux/actions";
-import { createFavorite, getFavorites } from "../../request/favorites";
-import AlertFavorite from "../../components/alertFavorite/AlertFavorite";
-import Reviews from "../../components/reviews/Reviews";
-import { deleteFavorite } from "../../request/favorites";
+import { cleanText, formatMoney } from "../../utils/format";
+import { colorById, productGroup } from "../../utils/muestrario";
+import { getStoredCart, store } from "../../utils/storage";
+
+const MORE = {
+  Labios: "Más para labios",
+  Ojos: "Más para ojos",
+  Rostro: "Más para el rostro",
+  Uñas: "Más para uñas",
+  Otros: "También te puede gustar",
+};
 
 function DetailProduct({ handleLoginClick }) {
-  const navigate = useNavigate();
-  const [quantity, setQuantity] = useState(1);
-  const [errorQuantity, setErrorQuantity] = useState(false);
-  const dispatch = useDispatch();
   const { id } = useParams();
-  const [product, setProduct] = useState({});
+  const dispatch = useDispatch();
   const userData = useSelector((state) => state.userData);
   const allProducts = useSelector((state) => state.allProducts);
-  const [addProduct, setAddProduct] = useToggle(false);
-  const [addedFavorite, setAddedFavorite] = useToggle(false);
-  const [removedFavorite, setRemovedFavorite] = useToggle(false);
-  const [userFavorites, setUserFavorites] = useState([]);
-  const [errorInput, setErrorInput] = useState({
-    tittle: "",
-  });
+  const [product, setProduct] = useState(null);
+  const [notFound, setNotFound] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [notice, setNotice] = useState(null);
 
-  const handleQuantity = (event) => {
-    const regexNumber = /^\d+$/;
-    if (!regexNumber.test(event.target.value)) {
-      setErrorInput({ ...errorInput, tittle: "Invalid number" });
-    } else {
-      setErrorInput({ ...errorInput, tittle: "" });
-    }
+  useEffect(() => {
+    let current = true;
+    setProduct(null);
+    setNotFound(false);
+    setQuantity(1);
+    getProductById(id).then((res) => {
+      if (!current) return;
+      res?.data?.id ? setProduct(res.data) : setNotFound(true);
+    });
+    return () => {
+      current = false;
+    };
+  }, [id]);
 
-    setQuantity(Number(event.target.value));
-    //Se controla que la cantidad ingresada no sea mayor a la cantidad de stock disponible
-    if (Number(event.target.value) > stock) {
-      setErrorQuantity(true);
-      return;
-    } else {
-      setErrorQuantity(false);
-    }
-  };
+  useEffect(() => {
+    if (!userData.id) return setIsFavorite(false);
+    let current = true;
+    getFavorites(userData.id).then((res) => {
+      if (current)
+        setIsFavorite(!!res?.data?.some((favorite) => favorite.id === Number(id)));
+    });
+    return () => {
+      current = false;
+    };
+  }, [id, userData.id]);
 
-  const handleAddToCart = (e) => {
-    if (errorQuantity) return;
+  if (notFound) return <NotFound />;
+  if (!product)
+    return (
+      <main>
+        <Loader />
+      </main>
+    );
+
+  const { image, description, price, stock, rate, discount, comments } = product;
+  const name = cleanText(product.name);
+  const finalPrice = price - discount;
+  const group = productGroup(product);
+
+  const handleAddToCart = () => {
     if (!userData.id) return handleLoginClick();
-    const cart = JSON.parse(localStorage.getItem("cart"));
-    const productExist = cart.find((cartItem) => cartItem.id == product.id);
-
-    if (productExist)
-      cart.map((cartItem) => {
-        if (cartItem.id == product.id) {
-          //Si la cantidad es mayor al stock le asigno el valor del stock
-          if (cartItem.quantity + quantity >= cartItem.stock) {
-            cartItem.quantity = cartItem.stock;
-            dispatch(
-              showError({
-                tittle: "Maximum stock reached",
-                message: "You reached the maximum number of units available",
-              })
-            );
-          }
-          //Sino sumo la cantidad guardada mas la cantidad pedida
-          else {
-            cartItem.quantity += quantity;
-            setAddProduct(true);
-          }
-        }
-      });
-    else {
-      setAddProduct(true);
-      cart.push({
-        // category: product.category,
-        description: product.description,
-        discount: product.discount,
-        id: product.id,
-        image: product.image,
-        name: product.name,
-        price: product.price,
-        quantity: quantity,
-        // rate: product.rate,
-        state: product.state,
-        stock: product.stock,
-      });
+    const cart = getStoredCart();
+    const inCart = cart.find((item) => item.id === product.id);
+    // no se puede llevar más que lo disponible
+    if ((inCart?.quantity || 0) + quantity > stock) {
+      if (inCart) inCart.quantity = stock;
+      dispatch(
+        showError({
+          tittle: "No hay más unidades",
+          message: `Ya tienes en el carrito las ${stock} unidades disponibles.`,
+        })
+      );
+    } else {
+      if (inCart) inCart.quantity += quantity;
+      else
+        cart.push({
+          description,
+          discount,
+          id: product.id,
+          image,
+          name: product.name,
+          price,
+          quantity,
+          state: product.state,
+          stock,
+        });
+      setNotice({ text: "Agregado al carrito.", cart: true });
     }
-    localStorage.setItem("cart", JSON.stringify(cart));
-    if (e.target.name === "buyNow") navigate("/cart");
+    store("cart", cart);
   };
 
   const handleFavorite = async () => {
     if (!userData.id) return handleLoginClick();
-    const added = await createFavorite(userData.id, id);
-    if (added) {
-      setAddedFavorite(true);
-      setUserFavorites([...userFavorites, Number(id)]);
-    } else {
-      setRemovedFavorite(true);
+    if (isFavorite) {
       await deleteFavorite(userData.id, id);
-      setUserFavorites(userFavorites.filter((fav) => fav !== Number(id)));
+      setNotice({ text: "Quitado de tus favoritos." });
+    } else if (await createFavorite(userData.id, id)) {
+      setNotice({ text: "Guardado en tus favoritos." });
+    } else {
+      return dispatch(
+        showError({
+          tittle: "No pudimos guardar el favorito",
+          message: "Vuelve a intentarlo en un momento.",
+        })
+      );
     }
+    setIsFavorite(!isFavorite);
   };
 
-  useEffect(() => {
-    try {
-      getProductById(id).then((res) => {
-        setProduct(res.data);
-      });
-      const clientId = JSON.parse(localStorage.getItem("userData"))?.id;
-      clientId &&
-        getFavorites(clientId).then((res) => {
-          const favoritesIds = res.data.map(({ id }) => id);
-          setUserFavorites(favoritesIds);
-        });
-    } catch (error) {
-      console.log(error.message);
-    }
-    return () => {
-      setProduct({});
-      setQuantity(1);
-    };
-  }, [id]);
-
-  const { name, image, description, price, stock, rate, discount, comments } =
-    product;
   return (
-    <div className={styles.aux}>
-      <div className={styles.container}>
-        <div className={styles.containerBack}>
-          <button
-            className={styles.backButton}
-            onClick={() => history.back()}
-            style={{ zIndex: 1 }}
-          >
-            <ArrowBackIosNewIcon />
-          </button>
-          {image ? (
-            <ImageComponent
-              src={image}
-              alt={name}
-              notFoundSrc={productDefault}
-            />
-          ) : (
-            <Skeleton
-              sx={{ height: 390, width: 390 }}
-              animation="wave"
-              variant="rectangular"
-            />
-          )}
-        </div>
-        <div className={styles.containerDetails}>
-          {name ? (
-            <h1 className={styles.nombreProduct}>{name}</h1>
-          ) : (
-            <Skeleton height={40} />
-          )}
-          {/* <h3 className={styles.descripcionProduct}>Description</h3> */}
-          {rate ? (
-            <Stack>
-              <Rating value={rate < 1 ? 1 : rate} precision={0.5} readOnly />
-            </Stack>
-          ) : (
-            <Skeleton />
-          )}
-          <div className={styles.descripcionProduct}>
-            {price ? (
-              <h3 className={styles.descuento}>${Number(price).toFixed(2)}</h3>
-            ) : (
-              <Skeleton />
-            )}
-            {price ? (
-              <h3 className={styles.precio}>
-                {" "}
-                ${Number(price - discount).toFixed(2)}{" "}
-              </h3>
-            ) : (
-              <Skeleton />
-            )}
+    <main>
+      <section style={{ background: colorById(product.id) }}>
+        <div className={styles.product}>
+          <div className={styles.arch}>
+            <ImageComponent src={image} alt={name} notFoundSrc={productDefault} />
           </div>
-
-          <label className={styles.stock}>{stock} available</label>
-          {stock ? (
-            <progress className={styles.progressBar} max="100" value={stock}>
-              {stock}
-            </progress>
-          ) : (
-            <Skeleton />
-          )}
-          <label className={styles.descripcionDetailProduct}>Description</label>
-          <p className={styles.descripction}>{description}</p>
-          {/* <label className={styles.more}>Leer mas</label> */}
-          <div className={styles.apartadoCompras}>
-            <label className={styles.cantidad}>Quantity</label>
-            <input
-              className={styles.inputCantidad}
-              onChange={handleQuantity}
-              disabled={stock == 0}
-              type="number"
-              min="0"
-              max={stock}
-              defaultValue={!stock ? "" : "1"}
-            />
-            {errorQuantity && (
-              <span style={{ color: "red", fontWeight: "500" }}>
-                Error: max quantity available {stock}
-              </span>
-            )}
-            {errorInput && (
-              <span style={{ color: "red", fontWeight: "500" }}>
-                {errorInput.tittle}
-              </span>
-            )}
-            <label className={styles.shopMax}>Max {stock}</label>
-            {/* <Link to="/cart"> */}
-            <button
-              onClick={handleAddToCart}
-              name="buyNow"
-              className={styles.btnShopNow}
-              disabled={!stock || errorInput.tittle}
-              // type="submit"
-            >
-              Buy now
-            </button>
-            {/* </Link> */}
-
-            <div className={styles.btnCartAndList}>
+          <div className={styles.info}>
+            <h1>{name}</h1>
+            <p className={styles.price}>
+              {formatMoney(finalPrice)}{" "}
+              {discount > 0 && <s>{formatMoney(price)}</s>}
+            </p>
+            <p className={ui.lead}>{cleanText(description)}</p>
+            <p className={styles.stock}>
+              {stock > 0
+                ? stock === 1
+                  ? "Queda 1 unidad"
+                  : `${stock} unidades disponibles`
+                : "Sin unidades por ahora"}
+            </p>
+            <div className={styles.buy}>
+              {stock > 0 && (
+                <Stepper value={quantity} max={stock} onChange={setQuantity} />
+              )}
               <button
+                type="button"
+                className={ui.button}
+                disabled={!stock}
                 onClick={handleAddToCart}
-                name="addToCart"
-                className={styles.addCart}
-                disabled={!stock || errorInput.tittle}
               >
-                <ShoppingCartOutlinedIcon /> Add to cart
+                {stock > 0
+                  ? `Agregar al carrito, ${formatMoney(finalPrice * quantity)}`
+                  : "Agotado"}
               </button>
-              <button className={styles.listWish} onClick={handleFavorite}>
-                {userFavorites.includes(Number(id)) ? (
-                  <FavoriteIcon style={{ fill: "#d14d72" }} />
-                ) : (
-                  <FavoriteBorderIcon />
-                )}
-                Favorite
+              <button
+                type="button"
+                className={ui.round}
+                aria-label="Guardar en favoritos"
+                aria-pressed={isFavorite}
+                onClick={handleFavorite}
+              >
+                {isFavorite ? <FavoriteIcon /> : <FavoriteBorderIcon />}
               </button>
             </div>
           </div>
         </div>
-      </div>
-      {allProducts && (
-        <SectionCards
-          nameSection={product.category}
-          arrayProducts={allProducts}
-          category={product.category}
-          isCategory={true}
-        />
-      )}
+      </section>
+      <SectionCards
+        title={MORE[group]}
+        products={allProducts.filter(
+          (other) => other.id !== product.id && productGroup(other) === group
+        )}
+      />
       <Reviews comments={comments} rate={rate} />
-      {addProduct && (
-        <AlertAddCart setAddProduct={setAddProduct} addProduct={addProduct} />
-      )}
-      {removedFavorite && (
-        <AlertFavorite
-          parametroTrue={removedFavorite}
-          setParametroTrue={setRemovedFavorite}
-          message={"Product removed from favorites"}
-        />
-      )}
-      {addedFavorite && (
-        <AlertFavorite
-          parametroTrue={addedFavorite}
-          setParametroTrue={setAddedFavorite}
-          message={"Product added to favorites"}
-        />
-      )}
-    </div>
+      <Notice message={notice?.text} onClose={() => setNotice(null)}>
+        {notice?.cart && <Link to="/cart">Ver carrito</Link>}
+      </Notice>
+    </main>
   );
 }
 

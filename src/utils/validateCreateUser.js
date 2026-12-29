@@ -1,18 +1,15 @@
-const regexString =
-  /^(?!\s)[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ][a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s]*$/;
-const regexEmail = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,3}$/;
+const regexString = /^(?!\s)[\p{L}\p{N}][\p{L}\p{N}\s.'-]*$/u;
+const regexEmail = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
 const validateCreateUser = ({ email, password, name }, creatingAccount) => {
   const errors = { email: "", password: "", name: "" };
 
-  if (creatingAccount && !name.match(regexString))
-    errors.name = "Name required";
-
-  if (!email.match(regexEmail)) errors.email = "Invalid email";
-  if (!email.length) errors.email = "Email required";
-
+  if (creatingAccount && !regexString.test(name))
+    errors.name = "Escribe tu nombre, sólo con letras y números.";
+  if (!regexEmail.test(email))
+    errors.email = "Escribe un correo válido, por ejemplo nombre@correo.com.";
   if (password.length < 6)
-    errors.password = "Password must have at least 6 characters";
+    errors.password = "La contraseña debe tener al menos 6 caracteres.";
 
   return errors;
 };

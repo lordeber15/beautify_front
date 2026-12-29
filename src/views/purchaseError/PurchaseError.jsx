@@ -1,17 +1,25 @@
 import { Link } from "react-router-dom";
-import styles from "./PurchaseError.module.css";
+import ui from "../../styles/ui.module.css";
 
 function PurchaseError() {
   return (
-    <div className={styles.container}>
-      <div className={styles.iconFail}></div>
-      <h1>
-        We're very sorry, it seems that something has gone wrong with the
-        purchase
-      </h1>
-      <Link to="/cart">Try again, view my cart</Link>
-      <Link to="/products">View more products</Link>
-    </div>
+    <main style={{ background: "var(--durazno)" }}>
+      <div className={ui.status}>
+        <h1 className={ui.title}>El pago no se completó</h1>
+        <p className={ui.lead}>
+          Mercado Pago no lo aprobó. Tu carrito sigue guardado: puedes volver a
+          intentarlo o usar otro medio de pago.
+        </p>
+        <div className={ui.actions}>
+          <Link to="/cart" className={ui.button}>
+            Volver al carrito
+          </Link>
+          <Link to="/products" className={ui.secondary}>
+            Ver productos
+          </Link>
+        </div>
+      </div>
+    </main>
   );
 }
 

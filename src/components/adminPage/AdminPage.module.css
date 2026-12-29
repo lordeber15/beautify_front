@@ -1,0 +1,39 @@
+.page {
+  min-width: 0;
+  padding: clamp(24px, 4vw, 48px);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.head h1 {
+  font-size: 44px;
+}
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 56px;
+  max-width: 1000px;
+}
+.fields {
+  flex: 1 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.fields h2 {
+  font-size: 26px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.image {
+  flex: 0 1 240px;
+}

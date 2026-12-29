@@ -1,17 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const ImageComponent = (props) => {
-  const { notFoundSrc, src, ...imageAttributes } = props;
-  const [imgSrc, setImgSrc] = useState(src);
+const ImageComponent = ({ notFoundSrc, src, alt = "", ...imageAttributes }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
 
   return (
     <img
+      loading="lazy"
       {...imageAttributes}
-      src={imgSrc || notFoundSrc}
-      onError={() => {
-        setImgSrc(notFoundSrc);
-      }}
-      style={{transition:'400ms'}}
+      alt={alt}
+      src={failed || !src ? notFoundSrc : src}
+      onError={() => setFailed(true)}
     />
   );
 };

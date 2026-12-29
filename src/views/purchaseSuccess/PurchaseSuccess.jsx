@@ -1,38 +1,38 @@
-import { useState } from "react";
 import { useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { deleteCart } from "../../request/cart";
-import styles from "./PurchaseSuccess.module.css";
+import { getStored, getStoredUser, store } from "../../utils/storage";
+import ui from "../../styles/ui.module.css";
 
 function PurchaseSuccess() {
-  const [seconds, setSeconds] = useState(5);
-  const navigate = useNavigate();
   useEffect(() => {
-    //recupero del localStorage el id de usuario
-    const clientId = JSON.parse(localStorage.getItem("userData"))?.id;
-    //borro el carrito del cliente y el appointment en la base de datos y del localStorage
-    deleteCart(clientId);
-    localStorage.setItem("cart", JSON.stringify([]));
-    localStorage.setItem("appointment", JSON.stringify({}));
-    setTimeout(() => {
-      navigate("/home");
-    }, 5200);
-  }, [navigate]);
-
-  setInterval(() => {
-    setSeconds(seconds - 1);
-  }, 1000);
+    // el pago ya se registró: se vacía el carrito, salvo que se haya pagado una cita
+    if (!getStored("appointment", {}).paid) {
+      const clientId = getStoredUser()?.id;
+      if (clientId) deleteCart(clientId);
+      store("cart", []);
+    }
+    store("appointment", {});
+    localStorage.removeItem("preference");
+  }, []);
 
   return (
-    <div className={styles.container}>
-      <div className={styles.iconCheck}></div>
-      <h1>
-        <b>Congratulations!</b> The purchase has been successfully completed
-      </h1>
-      <h3>Thank you for choosing us</h3>
-      <Link to="/home">Go to Home</Link>
-      <span>you will be redirected to home page in {seconds} seconds</span>
-    </div>
+    <main style={{ background: "var(--menta)" }}>
+      <div className={ui.status}>
+        <h1 className={ui.title}>Pago recibido</h1>
+        <p className={ui.lead}>
+          Gracias por elegirnos. El detalle ya está en tu historial.
+        </p>
+        <div className={ui.actions}>
+          <Link to="/userHistory" className={ui.button}>
+            Ver mi historial
+          </Link>
+          <Link to="/home" className={ui.secondary}>
+            Ir al inicio
+          </Link>
+        </div>
+      </div>
+    </main>
   );
 }
 

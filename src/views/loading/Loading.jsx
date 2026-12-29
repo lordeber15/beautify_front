@@ -1,20 +1,9 @@
-import CircularProgress from "@mui/material/CircularProgress";
-import Box from "@mui/material/Box";
-import styles from "./Loading.module.css";
+import Loader from "../../components/loader/Loader";
 
-const Loading = () => {
-  return (
-    <div className={styles.gif}>
-      <Box sx={{ display: "flex" }}>
-        <CircularProgress />
-      </Box>
-    </div>
-  );
-};
+const Loading = () => (
+  <main>
+    <Loader />
+  </main>
+);
 
 export default Loading;
-
-// import CircularProgress from '@mui/material/CircularProgress';
-// import Box from '@mui/material/Box';
-
-// export default function CircularIndeterminate() {

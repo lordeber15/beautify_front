@@ -1,25 +1,20 @@
-import { Skeleton } from "@mui/material";
 import styles from "./CardProfessional.module.css";
+import Nail from "../nail/Nail";
+import { serviceStyle } from "../../utils/muestrario";
 
-function CardProfessional({ professional }) {
+//* "color" es el id del servicio que atiende
+function CardProfessional({ professional, color }) {
+  const { fullname, image, service } = professional;
   return (
-    <div className={styles.cardProfessional}>
-      {professional.image && (
-        <img
-          className={styles.image}
-          src={professional.image}
-          alt="Professional"
-        />
-      )}
-      {professional.fullname ? (
-        <div className={styles.containerInfo}>
-          <h3 className={styles.fullname}>{professional.fullname}</h3>
-          <p className={styles.direction}>{professional.direction}</p>
-          <p className={styles.service}>{professional.service}</p>
-        </div>
-      ) : (
-        <Skeleton width={300} height={300} />
-      )}
+    <div className={styles.card}>
+      <Nail
+        type="photo"
+        src={image?.trim()}
+        color={serviceStyle(color || professional.id).color}
+        focus="50% 25%"
+      />
+      <h3>{fullname}</h3>
+      <p>{service}</p>
     </div>
   );
 }

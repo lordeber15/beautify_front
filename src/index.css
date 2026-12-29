@@ -1,115 +1,86 @@
-@import url("https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300&family=Playfair+Display&display=swap");
-
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 * {
-  padding: 0px;
-  margin: 0px;
-  --background: #fef2f4;
-  /* --background: #7c7677; */
-  --accent1: #d14d72;
-  --accent2: #f5b7b1;
-  --accent3: rgb(201, 6, 97);
-  --border:#580a0a;
-  --bg-color: #f7f7f8;
-  --bg-card: rgba(177, 172, 171, 0.548);
-  --text: #3d3b54;
-  --text-alt: #a2a0bb;
-  --muted: #d3d3de;
-  --background-alt: #FBF4F5;
-  --gradient: linear-gradient(90deg, var(--accent1) 0%, var(--accent2) 100%);
+  padding: 0;
+  margin: 0;
 }
 
 :root {
-  overflow: auto;
+  --ink: #35102e;
+  --cereza: #c2123f;
+  --cereza-dark: #9d0c31;
+  --muted: #6e4a66;
+  --line: #e6d9e3;
+  --soft: #f7f1f6;
+
+  /* muestrario: un color por servicio */
+  --rosa: #f9b7c6;
+  --cielo: #a5d5f2;
+  --menta: #bfe3da;
+  --lila: #c8b5ea;
+  --amarillo: #f6dc7b;
+  --durazno: #ffc59e;
+
+  --nail: 50% 50% 9% 9% / 40% 40% 7% 7%;
+  --font-display: "Gabarito Variable", "Trebuchet MS", sans-serif;
+  --font-body: "Hanken Grotesk Variable", "Helvetica Neue", sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  accent-color: var(--cereza);
+  scrollbar-color: var(--muted) transparent;
 }
 
-:root::-webkit-scrollbar {
-  width: 3px;
-  color: var(--text)
+body {
+  color: var(--ink);
+  background: #fff;
+  font: 400 17px/1.5 var(--font-body);
+  overflow-x: hidden;
 }
-
-:root::-webkit-scrollbar-thumb {
-  background: var(--text);
-  border-radius: 10px;
-
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-wrap: balance;
 }
-
-/* variables de calendar */
-:root {
-  --fc-small-font-size: .85em;
-  --fc-page-bg-color: #fff;
-  --fc-neutral-bg-color: rgba(208, 208, 208, 0.3);
-  --fc-neutral-text-color: #808080;
-  --fc-border-color: #8884848c;
-
-  --fc-button-text-color: #151414;
-  --fc-button-bg-color: #F5B7B1;
-  --fc-button-border-color: #F5B7B1;
-  --fc-button-hover-bg-color: #e5a9a4;
-  --fc-button-hover-border-color: #e5a9a4;
-  --fc-button-active-bg-color: #e5a9a4;
-  --fc-button-active-border-color: #e5a9a4;
-
-  --fc-event-bg-color: #3788d8;
-  --fc-event-border-color: #3788d8;
-  --fc-event-text-color: #fff;
-  --fc-event-selected-overlay-color: rgba(0, 0, 0, 0.25);
-
-  --fc-more-link-bg-color: #d0d0d0;
-  --fc-more-link-text-color: inherit;
-
-  --fc-event-resizer-thickness: 8px;
-  --fc-event-resizer-dot-total-width: 8px;
-  --fc-event-resizer-dot-border-width: 1px;
-
-  --fc-non-business-color: rgba(215, 215, 215, 0.3);
-  --fc-bg-event-color: rgb(143, 223, 130);
-  --fc-bg-event-opacity: 0.3;
-  --fc-highlight-color: rgba(188, 232, 241, 0.3);
-  --fc-today-bg-color: rgba(255, 220, 40, 0.15);
-  --fc-now-indicator-color: red;
+a {
+  color: var(--cereza);
+  text-underline-offset: 0.2em;
 }
-
-:root {
-  --fc-daygrid-event-dot-width: 8px;
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
-
-/* Dias sabados y domingos */
-.fc-day-sat,
-.fc-day-sun {
-  background-color: #D3D3DE;
+button {
+  cursor: pointer;
 }
-
-/* Dias lunes, martes, miercoles, jueves y viernes */
-.fc-day-mon,
-.fc-day-tue,
-.fc-day-wed,
-.fc-day-thu,
-.fc-day-fri {
-  background-color: #F5B7B1;
-
+button:disabled {
+  cursor: not-allowed;
 }
-
-/* Celdas con los nombres de los dias */
-.fc-col-header-cell {
-  background-color: #FBF4F5;
+img {
+  max-width: 100%;
 }
-
-/* contenedor de los numeros para centrarlos */
-.fc-scrollgrid-sync-inner {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+::selection {
+  background: var(--rosa);
 }
-
-/* Dia de hoy */
-.fc .fc-daygrid-day.fc-day-today {
-  background-color: #de938c;
+:focus-visible {
+  outline: 3px solid var(--cereza);
+  outline-offset: 3px;
 }
-
-/* .fc-view-harness, .fc-view-harness-active{
-  width: 800px;
-} */
-/* Tamaño de los numeros de los dias */
-.fc-daygrid-day-number {
-  font-size: large;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,71 +1,36 @@
 import { useEffect, useState } from "react";
-import styles from "../Checkout/Checkout.module.css";
-import { Wallet } from "@mercadopago/sdk-react";
-import { Skeleton, getNativeSelectUtilityClasses } from "@mui/material";
-import { useDispatch } from "react-redux";
+import { Navigate } from "react-router-dom";
+import Loader from "../../components/loader/Loader";
+import Payment from "../../components/payment/Payment";
 import { getServiceById } from "../../request/services";
-import { addAppointment } from "../../redux/actions";
+import { formatDay, formatHour } from "../../utils/format";
+import { serviceStyle } from "../../utils/muestrario";
+import { getStored } from "../../utils/storage";
 
 export default function CheckoutAppointment() {
-  /* const appointment = useSelector((state) => state.appointment); */
-  const dispatch = useDispatch();
-  const [preferenceId, setPreferenceId] = useState();
-  const [appointment, setAppointment] = useState();
-  const [service, setService] = useState();
+  const [appointment] = useState(() => getStored("appointment", {}));
+  const [service, setService] = useState(null);
+  const { serviceId, date, hour } = appointment;
 
   useEffect(() => {
-    try {
-      setPreferenceId(JSON.parse(localStorage.getItem("preference")));
-      setAppointment(JSON.parse(localStorage.getItem("appointment")));
-    } catch (error) {
-      console.log(error.message);
-    }
-  }, []);
-  useEffect(() => {
-    try {
-      if (appointment && appointment.serviceId) {
-        dispatch(addAppointment(appointment));
-        getServiceById(appointment.serviceId).then((res) => {
-          setService(res.data);
-        });
-      }
-    } catch (error) {
-      console.log(error.message);
-    }
-  }, [appointment]);
+    if (serviceId) getServiceById(serviceId).then((res) => setService(res?.data));
+  }, [serviceId]);
+
+  if (!serviceId) return <Navigate to="/services" replace />;
+  if (!service)
+    return (
+      <main>
+        <Loader />
+      </main>
+    );
   return (
-    <div className={styles.container}>
-      <div className={styles.aux}>
-        <div className={styles.pasarela}>
-          <div className={styles.resumen}>
-            <h1>Summary</h1>
-            <br />
-            <div className={styles.datos}>
-              <h4>Total price:</h4>
-              {service && service.price && <h4>${service.price}</h4>}
-            </div>
-            {/* <div className={styles.datos}>
-              <h4>Shipping:</h4>
-              <h4>${shipping}</h4>
-            </div>
-            <div className={styles.datos}>
-              <h4>Tax:</h4>
-              <h4>${tax}</h4>
-            </div>
-            <div className={styles.datos} style={{ marginTop: "50%" }}>
-              <h4>Total Amount to pay:</h4>
-              <h4>${totalPayment}</h4>
-            </div> */}
-          </div>
-          <div className={styles.mercadopago}>
-            {service ? (
-              <Wallet initialization={{ preferenceId: `${preferenceId}` }} onReady={localStorage.removeItem("preference")} />
-            ) : (
-              <Skeleton height={40} width={150} variant="rectangular" />
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <Payment
+      color={serviceStyle(serviceId).color}
+      title={service.name}
+      detail={`${formatDay(date)}, ${formatHour(hour)}`}
+      total={service.price}
+      backTo={`/services?servicio=${serviceId}`}
+      backText="Volver a la reserva"
+    />
   );
 }

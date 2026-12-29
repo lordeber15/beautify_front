@@ -1,290 +1,158 @@
 import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
+import Drawer from "@mui/material/Drawer";
+import CloseIcon from "@mui/icons-material/Close";
 import { getClient, updateClient } from "../../request/clients";
-import { useSelector } from "react-redux";
-import { getAuth, signOut } from "firebase/auth";
-import { firebaseApp } from "../../utils/firebaseConfig";
-import { useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
-import { logout } from "../../redux/actions";
+import { setUserInfoAction } from "../../redux/actions";
+import handleLogout from "../../handlers/handleLogout";
+import Field from "../../components/field/Field";
+import ImageDrop from "../../components/imageDrop/ImageDrop";
+import Loader from "../../components/loader/Loader";
+import { formatMoney } from "../../utils/format";
+import { ADMIN } from "../../utils/roles";
+import { store } from "../../utils/storage";
+import { validateUpdateUser } from "../../utils/validateUpdateUser";
 import styles from "./DetailUser.module.css";
-import { getProductById } from "../../request/product";
-import { anyErrors, validateUpdateUser } from "../../utils/validateUpdateUser";
-import Name from "../../components/detailUserForm/name";
-import Image from "../../components/detailUserForm/image";
-import Phone from "../../components/detailUserForm/phone";
-import Adress from "../../components/detailUserForm/adress";
-import CircularProgress from "@mui/material/CircularProgress";
-import Box from "@mui/material/Box";
-import AlertFavorite from "../../components/alertFavorite/AlertFavorite";
-import { getFavorites } from "../../request/favorites";
-import getProductsCategorie from "../../utils/getProductsCategorie";
-import { getCart, postCart } from "../../request/cart";
+import ui from "../../styles/ui.module.css";
 
-function DetailUser({ setLogout, detailVisible, handleDetailClick }) {
-  const globalUserData = useSelector((state) => state.userData);
+const toForm = (client) => ({
+  name: client.fullName || "",
+  phone: client.phone || "",
+  adress: client.adress || "",
+  image: client.image || "",
+});
 
-  const auth = getAuth(firebaseApp);
-  const navigate = useNavigate();
+//* Panel lateral con la cuenta del usuario
+function DetailUser({ detailVisible, handleDetailClick }) {
+  const userData = useSelector((state) => state.userData);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [client, setClient] = useState(null);
+  const [form, setForm] = useState(null);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const getDataFromDb = async (email) => {
-    const data = await getClient(email);
-    const userFromDb = data.data;
-
-    setUserData({
-      id: userFromDb.id,
-      name: userFromDb.fullName,
-      email: userFromDb.email,
-      adress: userFromDb.adress,
-      phone: userFromDb.phone,
-      image: userFromDb.image,
-      balance: userFromDb.balance,
+  useEffect(() => {
+    if (!detailVisible) return;
+    setStatus("");
+    getClient(userData.email).then((res) => {
+      if (!res?.data) return setStatus("No pudimos cargar tus datos.");
+      setClient(res.data);
+      setForm(toForm(res.data));
     });
+  }, [detailVisible, userData.email]);
+
+  const saved = client && toForm(client);
+  const errors = form ? validateUpdateUser(form, saved) : {};
+  const hasChanges = form && Object.keys(form).some((key) => form[key] !== saved[key]);
+
+  const fieldProps = (name) => ({
+    value: form[name],
+    error: errors[name],
+    onChange: (e) => {
+      setStatus("");
+      setForm({ ...form, [name]: e.target.value });
+    },
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    const { name, ...data } = form;
+    const res = await updateClient({ ...data, fullName: name }, client.id);
+    setBusy(false);
+    if (!res?.data) return setStatus("No pudimos guardar los cambios.");
+    const updated = { ...client, ...res.data };
+    setClient(updated);
+    setForm(toForm(updated));
+    setStatus("Cambios guardados.");
+    const newUserData = { ...userData, name: updated.fullName };
+    store("userData", newUserData);
+    dispatch(setUserInfoAction(newUserData));
   };
 
   const onLogout = async () => {
-    setLogout(false);
-    // trae información del carrito y el id de usuario del local
-    const localCart = JSON.parse(localStorage.getItem("cart")) || [];
-    const userId = JSON.parse(localStorage.getItem("userData")).id;
-
-    if (localCart.length) {
-      // acomoda la info del cart local para mandar al back sólo id y quantity de cada producto
-      const products = localCart.map((product) => ({
-        id: product.id,
-        quantity: product.quantity,
-      }));
-      // mandar al back la info del carrito
-      await postCart(userId, { products });
-    } else await postCart(userId, { products: [] });
-
-    // await getProductById(1); // esta petición es cualquier cosa, pero necesito el await. Va a ser reemplazada por la petición que guarda el carrito
-    localStorage.clear();
+    setBusy(true);
+    await handleLogout(dispatch, navigate);
     handleDetailClick();
-    dispatch(logout());
-    navigate("/");
-    await signOut(auth);
-  };
-
-  useEffect(() => {
-    getDataFromDb(globalUserData.email);
-    const clientId = JSON.parse(localStorage.getItem("userData"))?.id;
-    clientId &&
-      getFavorites(clientId).then((res) => {
-        const favoritesIds = res.data.map(({ id }) => id);
-        setUserFavorites(favoritesIds);
-      });
-  }, []);
-
-  const initialState = {
-    id: "",
-    name: "",
-    email: "",
-    adress: "",
-    phone: "",
-    image: "",
-    balance: "",
-  };
-
-  const [userData, setUserData] = useState(initialState);
-  const [updatedData, setUpdatedData] = useState(initialState);
-  const [errors, setErrors] = useState(initialState);
-
-  const [visibleInputs, setVisibleInputs] = useState(initialState);
-  const [noFavoritesAlert, setNoFavoritesAlert] = useState(false);
-  const [userFavorites, setUserFavorites] = useState([]);
-
-  const anyUpdatedData = () => {
-    for (const property in updatedData) {
-      if (visibleInputs[property]) return true;
-    }
-  };
-
-  const favoritesButton = () => {
-    if (userFavorites.length) {
-      navigate("/favorites");
-      handleDetailClick();
-      return;
-    }
-    setNoFavoritesAlert(true);
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    const response = await updateClient(
-      { ...updatedData, fullName: updatedData.name },
-      userData.id
-    );
-    const userFromDb = response.data;
-    setUserData({
-      id: userFromDb.id,
-      name: userFromDb.fullName,
-      email: userFromDb.email,
-      adress: userFromDb.adress,
-      phone: userFromDb.phone,
-      image: userFromDb.image,
-      balance: userFromDb.balance,
-    });
-    setVisibleInputs(initialState);
-    setUpdatedData(initialState);
-  };
-
-  const handleChange = (event) => {
-    const property = event.target.name;
-    const value = event.target.value;
-    setUpdatedData({ ...updatedData, [property]: value });
-    setErrors(
-      validateUpdateUser(
-        { ...updatedData, [property]: value },
-        visibleInputs,
-        userData
-      )
-    );
-  };
-
-  const handleVisibleInputs = (event, close) => {
-    const property = event.target.name;
-    setVisibleInputs({
-      ...visibleInputs,
-      [property]: !visibleInputs[property],
-    });
-    setUpdatedData({
-      ...updatedData,
-      [property]: userData[property],
-    });
-
-    if (close) {
-      setUpdatedData({ ...updatedData, [property]: "" });
-      setErrors({ ...errors, [property]: "" });
-    } else setErrors({ ...errors, [property]: true }, visibleInputs);
   };
 
   return (
-    <div className={styles.loginForm}>
-      <div
-        style={
-          detailVisible
-            ? { display: "flex", transition: "400ms" }
-            : { display: "none", transition: "400ms" }
-        }
-        className={styles.overlay}
-        onClick={handleDetailClick}
-      ></div>
-
-      <form onSubmit={handleSubmit} className={styles.Container}>
-        {!userData.email ? (
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <CircularProgress />
-          </Box>
-        ) : (
-          <>
-            <div className={styles.closeButtons}>
-              <button onClick={onLogout} className={styles.closeDetailButton}>
-                Logout
-              </button>
-              <button
-                onClick={handleDetailClick}
-                className={styles.closeDetailButton}
-              >
-                {"< Close"}
-              </button>
-            </div>
-
-            <Name
-              visibleInputs={visibleInputs}
-              handleVisibleInputs={handleVisibleInputs}
-              handleChange={handleChange}
-              userData={userData}
-              errors={errors}
-              handleSubmit={handleSubmit}
-              updatedData={updatedData}
+    <Drawer
+      anchor="right"
+      open={detailVisible}
+      onClose={handleDetailClick}
+      PaperProps={{ className: styles.drawer, "aria-label": "Mi cuenta" }}
+    >
+      <div className={styles.head}>
+        <h2>Mi cuenta</h2>
+        <button
+          type="button"
+          className={ui.round}
+          aria-label="Cerrar"
+          onClick={handleDetailClick}
+        >
+          <CloseIcon />
+        </button>
+      </div>
+      <nav aria-label="Mi cuenta" className={styles.links} onClick={handleDetailClick}>
+        <Link to="/favorites">Mis favoritos</Link>
+        <Link to="/userHistory">Mis compras</Link>
+        <Link to="/userHistory?ver=citas">Mis citas</Link>
+        {userData.rol === ADMIN && <Link to="/dashboardAdmin">Panel</Link>}
+      </nav>
+      {!form && (status ? <p>{status}</p> : <Loader />)}
+      {form && (
+        <form className={styles.form} noValidate onSubmit={handleSubmit}>
+          <div className={styles.photo}>
+            <ImageDrop
+              label="Subir foto"
+              value={form.image}
+              color="var(--lila)"
+              onUpload={(image) => setForm((prev) => ({ ...prev, image }))}
             />
-
-            <div className={styles.emailPropertys}>
-              <h3 className={styles.value}>
-                {userData.email ? userData.email : "Unknown"}
-              </h3>
-            </div>
-
-            <Image
-              updatedData={updatedData}
-              visibleInputs={visibleInputs}
-              handleVisibleInputs={handleVisibleInputs}
-              userData={userData}
-              errors={errors}
-              setUpdatedData={setUpdatedData}
-              setErrors={setErrors}
-            />
-
-            <Phone
-              visibleInputs={visibleInputs}
-              handleVisibleInputs={handleVisibleInputs}
-              handleChange={handleChange}
-              userData={userData}
-              errors={errors}
-              handleSubmit={handleSubmit}
-              updatedData={updatedData}
-            />
-
-            <Adress
-              visibleInputs={visibleInputs}
-              handleVisibleInputs={handleVisibleInputs}
-              handleChange={handleChange}
-              userData={userData}
-              errors={errors}
-              handleSubmit={handleSubmit}
-              updatedData={updatedData}
-            />
-
-            {anyUpdatedData() && (
-              <button
-                type="submit"
-                className={styles.importantButton}
-                disabled={anyErrors(errors)}
-              >
-                Submit changes
-              </button>
-            )}
-
-            <h4 style={{ color: "#d14d72" }}>
-              Your credit: `${userData.balance ? Math.abs(userData.balance.toFixed(2)) : 0}`
-            </h4>
-
-            <hr className={styles.hr} />
-
-            <div className={styles.finalButtons}>
-              <button className={styles.button} onClick={favoritesButton}>
-                My favorites
-              </button>
-
-              <button
-                className={styles.button}
-                onClick={() => {
-                  handleDetailClick();
-                  navigate("/userHistory");
-                }}
-              >
-                My history
-              </button>
-            </div>
-          </>
-        )}
-
-        {noFavoritesAlert && (
-          <AlertFavorite
-            parametroTrue={noFavoritesAlert}
-            setParametroTrue={setNoFavoritesAlert}
-            message={"You have no favorites"}
+            <p>
+              {client.email}
+              {client.balance !== 0 && client.balance != null && (
+                <strong>
+                  {client.balance < 0 ? "Saldo a favor: " : "Saldo pendiente: "}
+                  {formatMoney(Math.abs(client.balance))}
+                </strong>
+              )}
+            </p>
+          </div>
+          <Field label="Nombre" autoComplete="name" {...fieldProps("name")} />
+          <Field
+            label="Teléfono"
+            type="tel"
+            autoComplete="tel"
+            {...fieldProps("phone")}
           />
-        )}
-      </form>
-    </div>
+          <Field
+            label="Dirección"
+            autoComplete="street-address"
+            {...fieldProps("adress")}
+          />
+          <p role="status">{status}</p>
+          <button
+            type="submit"
+            className={ui.button}
+            disabled={!hasChanges || busy || Object.values(errors).some(Boolean)}
+          >
+            Guardar cambios
+          </button>
+        </form>
+      )}
+      <button
+        type="button"
+        className={ui.secondary}
+        disabled={busy}
+        onClick={onLogout}
+      >
+        Cerrar sesión
+      </button>
+    </Drawer>
   );
 }
 

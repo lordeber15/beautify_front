@@ -1,47 +1,21 @@
-export const validateUpdateUser = (user, visibleInputs, oldData) => {
-  const regexPhone = /^(?:[0-9-] ?){6,14}[0-9]$/;
-  const regexString =
-    /^(?!\s)[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ][a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s]*$/;
-  const errors = {
-    name: "",
-    adress: "",
-    phone: "",
-    image: "",
-  };
+const regexPhone = /^\+?(?:[0-9-] ?){6,17}[0-9]$/;
+const regexName = /^(?!\s)[\p{L}\p{N}][\p{L}\p{N}\s.'-]*$/u;
+const regexAdress = /^(?!\s)[\p{L}\p{N}][\p{L}\p{N}\s.,#°º/'-]*$/u;
+
+//* valida sólo lo que cambió respecto a los datos guardados
+export const validateUpdateUser = (user, oldData) => {
+  const changed = (key) => (user[key] || "") !== (oldData[key] || "");
+  const errors = { name: "", adress: "", phone: "" };
+
+  if (changed("name") && (!regexName.test(user.name) || user.name.length > 40))
+    errors.name = "Escribe un nombre de hasta 40 letras o números.";
   if (
-    visibleInputs.name &&
-    (!regexString.test(user.name) ||
-      user.name.length > 20 ||
-      !user.name.length ||
-      user.name === oldData.name)
+    changed("adress") &&
+    (!regexAdress.test(user.adress) || user.adress.length > 100)
   )
-    errors.name = true;
-  if (
-    visibleInputs.adress &&
-    (!regexString.test(user.adress) ||
-      user.adress.length > 30 ||
-      !user.adress.length ||
-      user.adress === oldData.adress)
-  )
-    errors.adress = true;
-  if (
-    visibleInputs.phone &&
-    (!regexPhone.test(user.phone) ||
-      !user.phone.length ||
-      user.phone === oldData.phone)
-  )
-    errors.phone = true;
-  if (visibleInputs.image) {
-    if (!user.image.length) errors.image = true;
-    if (user.image.length > 255) errors.image = true;
-  }
+    errors.adress = "Escribe una dirección de hasta 100 letras o números.";
+  if (changed("phone") && !regexPhone.test(user.phone))
+    errors.phone = "Escribe un teléfono de 7 a 18 números.";
 
   return errors;
-};
-
-export const anyErrors = (errors) => {
-  for (const error in errors) {
-    if (errors[error]) return true;
-  }
-  return false;
 };

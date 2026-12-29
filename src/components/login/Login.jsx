@@ -1,246 +1,139 @@
-import { useDispatch } from "react-redux";
-import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Navigate, useLocation } from "react-router-dom";
+import { getAuth, signInWithPopup } from "firebase/auth";
 import { googleProvider } from "../../utils/firebaseConfig";
-import ErrorInputMessage from "../../components/errorInputMessage/ErrorInputMessage";
 import handleSubmitLogin from "../../handlers/handleSubmitLogin";
-import { getAuth, signInWithRedirect } from "firebase/auth";
 import validateCreateUser from "../../utils/validateCreateUser";
-import styles from "./Login.module.css";
-import GoogleIcon from "../../assets/images/GoogleIconColored.png";
+import { ADMIN } from "../../utils/roles";
+import Field from "../field/Field";
 import PasswordSecurity from "./passwordSecurity/PasswordSecurity";
+import photo from "../../assets/images/acceso.webp";
+import GoogleIcon from "../../assets/images/GoogleIconColored.png";
+import styles from "./Login.module.css";
+import ui from "../../styles/ui.module.css";
 
-const Login = ({
-  loginVisible,
-  handleLoginClick,
-  creatingAccount,
-  setCreatingAccount,
-}) => {
-  const auth = getAuth();
+const POPUP_CLOSED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
+
+const Login = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { state } = useLocation();
+  const userData = useSelector((store) => store.userData);
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const [userInfo, setUserInfo] = useState({ name: "", email: "", password: "" });
+  const [showErrors, setShowErrors] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [sending, setSending] = useState(false);
 
-  const [errors, setErrors] = useState({
-    email: "Email required",
-    password: "Password required",
-    name: "",
-  });
-  const [userInfo, setUserInfo] = useState({
-    name: "",
-    password: "",
-    email: "",
-  });
-
-  const handleChange = (event) => {
-    const property = event.target.name;
-    const value = event.target.value;
-    setUserInfo({ ...userInfo, [property]: value });
-    setErrors(
-      validateCreateUser({ ...userInfo, [property]: value }, creatingAccount)
+  if (userData.id)
+    return (
+      <Navigate
+        to={userData.rol === ADMIN ? "/dashboardAdmin" : state?.from || "/home"}
+        replace
+      />
     );
+
+  const errors = validateCreateUser(userInfo, creatingAccount);
+  const fieldProps = (name) => ({
+    name,
+    value: userInfo[name],
+    error: showErrors ? errors[name] : "",
+    onChange: (e) => setUserInfo({ ...userInfo, [name]: e.target.value }),
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setShowErrors(true);
+    setFailure("");
+    if (Object.values(errors).some(Boolean)) return;
+    setSending(true);
+    const message = await handleSubmitLogin(userInfo, creatingAccount, dispatch);
+    if (!message) return;
+    setFailure(message);
+    setSending(false);
   };
 
+  //* App detecta la sesión de Google, crea el usuario y esta página redirige
   const loginWithGoogle = async () => {
+    setFailure("");
     try {
-      localStorage.setItem("oldLocation", JSON.stringify(location.pathname));
-      navigate("/loading");
-      await signInWithRedirect(auth, googleProvider);
-      setCreatingAccount(false);
+      await signInWithPopup(getAuth(), googleProvider);
     } catch (error) {
-      window.alert(error.message);
       console.log(error.message);
+      if (!POPUP_CLOSED.includes(error.code))
+        setFailure("No pudimos conectar con Google. Vuelve a intentarlo.");
     }
   };
 
-  const handleClose = () => {
-    handleLoginClick();
-    creatingAccount && setCreatingAccount(false);
+  const switchMode = () => {
+    setCreatingAccount(!creatingAccount);
+    setShowErrors(false);
+    setFailure("");
   };
 
   return (
-    <>
-      <div
-        style={
-          loginVisible
-            ? { display: "flex", transition: "400ms" }
-            : { display: "none", transition: "400ms" }
-        }
-        className={styles.overlay}
-        onClick={handleClose}
-      ></div>
-      <form
-        onSubmit={(e) => {
-          handleSubmitLogin(
-            e,
-            dispatch,
-            setUserInfo,
-            creatingAccount,
-            navigate,
-            location,
-            handleLoginClick,
-            setCreatingAccount,
-            userInfo
-          );
-        }}
-        className={styles.loginContainer}
-      >
-        <div
-          className={styles.LoginForm}
-          style={
-            loginVisible
-              ? { display: "flex", transition: "400ms" }
-              : { display: "none", transition: "400ms" }
-          }
-        >
-          <button className={styles.closeButton} onClick={handleClose}>
-            x
-          </button>
-          <h4>Welcome</h4>
-          <span>Log in or Sign up to continue</span>
-          <div className={styles.Inputs}>
-            {creatingAccount && (
-              <input
-                value={userInfo.name}
-                type="text"
-                name="name"
-                placeholder="Name"
-                className="Username"
-                onChange={handleChange}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    handleSubmitLogin(
-                      e,
-                      dispatch,
-                      setUserInfo,
-                      creatingAccount,
-                      navigate,
-                      location,
-                      handleLoginClick,
-                      setCreatingAccount,
-                      userInfo
-                    );
-                  }
-                }}
-              />
-            )}
-
-            <ErrorInputMessage errors={errors.name} text={errors.name} />
-
-            <input
-              value={userInfo.email}
-              type="text"
-              name="email"
-              placeholder="email@example.com"
-              className="Username"
-              onChange={handleChange}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleSubmitLogin(
-                    e,
-                    dispatch,
-                    setUserInfo,
-                    creatingAccount,
-                    navigate,
-                    location,
-                    handleLoginClick,
-                    setCreatingAccount,
-                    userInfo
-                  );
-                }
-              }}
-            />
-            {errors.email ? (
-              <ErrorInputMessage errors={errors.email} text={errors.email} />
-            ) : (
-              creatingAccount && (
-                <div className={styles.valideEmail}>Valid Email</div>
-              )
-            )}
-            <input
-              value={userInfo.password}
+    <main className={styles.login}>
+      <div className={styles.photo}>
+        <img src={photo} alt="" width="800" height="1000" />
+      </div>
+      <div className={styles.side}>
+        <form className={styles.form} noValidate onSubmit={handleSubmit}>
+          <h1>{creatingAccount ? "Crea tu cuenta" : "Hola de nuevo"}</h1>
+          <p className={ui.lead}>
+            {creatingAccount
+              ? "Guarda tus favoritos y lleva la cuenta de tus citas."
+              : "Entra para reservar, comprar y guardar tus favoritos."}
+          </p>
+          {creatingAccount && (
+            <Field label="Nombre" autoComplete="name" {...fieldProps("name")} />
+          )}
+          <Field
+            label="Correo electrónico"
+            type="email"
+            autoComplete="email"
+            placeholder="nombre@correo.com"
+            {...fieldProps("email")}
+          />
+          <div>
+            <Field
+              label="Contraseña"
               type="password"
-              name="password"
-              placeholder="Password"
-              className="Password"
-              onChange={handleChange}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleSubmitLogin(
-                    e,
-                    dispatch,
-                    setUserInfo,
-                    creatingAccount,
-                    navigate,
-                    location,
-                    handleLoginClick,
-                    setCreatingAccount,
-                    userInfo
-                  );
-                }
-              }}
+              autoComplete={creatingAccount ? "new-password" : "current-password"}
+              hint={creatingAccount ? "Al menos 6 caracteres." : ""}
+              {...fieldProps("password")}
             />
-            {errors.password ? (
-              <ErrorInputMessage
-                errors={errors.password}
-                text={errors.password}
-              />
-            ) : (
-              creatingAccount && (
-                <PasswordSecurity password={userInfo.password} />
-              )
-            )}
+            {creatingAccount && <PasswordSecurity password={userInfo.password} />}
           </div>
-          <button
-            disabled={
-              creatingAccount
-                ? errors.email || errors.password || errors.name
-                : errors.email || errors.password
-            }
-            type="submit"
-            className={styles.BotonLogin}
-          >
-            {creatingAccount ? "Register" : "Login"}
-          </button>
-          <div style={{ display: "flex", marginBottom: "0.5rem" }}>
-            <p style={{ fontSize: "large" }}>
-              {creatingAccount ? "Already a member?" : "Not a member?"}
+          {failure && (
+            <p role="alert" className={ui.error}>
+              {failure}
             </p>
-            <button
-              className={styles.BotonSwitch}
-              onClick={(e) => {
-                e.preventDefault();
-                !creatingAccount
-                  ? setErrors({
-                      ...errors,
-                      name: userInfo.name.length ? "" : "Name required",
-                    })
-                  : setErrors({ ...errors, name: "" });
-                setCreatingAccount(!creatingAccount);
-              }}
-            >
-              <p
-                style={{ color: "#d14d72", fontSize: "large" }}
-                className={styles.Switch}
-              >
-                {creatingAccount ? "Log in" : "Register"}
-              </p>
-            </button>
-          </div>
-          <button
-            className={styles.BotonGoogle}
-            onClick={(e) => {
-              e.preventDefault();
-              handleLoginClick();
-              loginWithGoogle();
-            }}
-          >
-            <p>Log in with Google</p>
-            <img src={GoogleIcon} />
+          )}
+          <button type="submit" className={ui.button} disabled={sending}>
+            {sending
+              ? "Un momento…"
+              : creatingAccount
+              ? "Crear cuenta"
+              : "Iniciar sesión"}
           </button>
-        </div>
-      </form>
-    </>
+          <button
+            type="button"
+            className={ui.secondary}
+            disabled={sending}
+            onClick={loginWithGoogle}
+          >
+            <img src={GoogleIcon} alt="" width="22" height="22" />
+            Continuar con Google
+          </button>
+          <p>
+            {creatingAccount ? "¿Ya tienes cuenta? " : "¿Es tu primera vez? "}
+            <button type="button" className={ui.textButton} onClick={switchMode}>
+              {creatingAccount ? "Inicia sesión" : "Crea tu cuenta"}
+            </button>
+          </p>
+        </form>
+      </div>
+    </main>
   );
 };
 

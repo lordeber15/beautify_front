@@ -1,0 +1,11 @@
+.contact {
+  background: var(--amarillo);
+}
+.text {
+  composes: status from "../../styles/ui.module.css";
+}
+.text a {
+  color: var(--ink);
+  font: 800 clamp(22px, 3vw, 36px) / 1.2 var(--font-display);
+  overflow-wrap: anywhere;
+}

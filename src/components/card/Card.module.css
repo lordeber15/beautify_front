@@ -1,50 +1,55 @@
-.aux {
-  box-shadow: 3px 3px 17px 0px rgba(0, 0, 0, 0.54);
-  -webkit-box-shadow: 3px 3px 17px 0px rgba(0, 0, 0, 0.54);
-  -moz-box-shadow: 3px 3px 17px 0px rgba(0, 0, 0, 0.54);
-  border-radius: 10px;
-  margin: 1rem 0rem;
-  transition: 500ms;
+.card {
   position: relative;
 }
-
-.cardContainer {
+.link {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  width: 175px;
-  height: 15rem;
-  background-color: #f9f6f6;
-  padding: 20px;
-  border-radius: 10px;
-  transition: 500ms;
-  white-space: nowrap; 
-  overflow: hidden; 
-  text-overflow: ellipsis; 
+  gap: 14px;
+  color: var(--ink);
+  text-decoration: none;
 }
-.aux:hover {
-  scale: 110%;
+.link img {
+  transition: transform 0.4s var(--ease);
 }
-.imagen {
-  width: 100%;
-  height: 75%;
-  display: flex;
-  justify-content: center;
+.link:hover img {
+  transform: scale(1.06);
 }
-.detailsCard {
-  display:flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
+.name {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
-.nombre {
-  font-weight: 900;
+.link:hover .name {
+  text-decoration: underline;
 }
-.precio{
-  
-  width:fit-content;
-  height:fit-content;
-  padding-bottom:0.5rem
+.price {
+  font-variant-numeric: tabular-nums;
+}
+.old {
+  margin-left: 8px;
+  color: var(--muted);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+}
+.remove:hover {
+  background: var(--cereza);
 }

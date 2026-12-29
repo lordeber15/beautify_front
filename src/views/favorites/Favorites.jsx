@@ -1,60 +1,55 @@
 import { useEffect, useState } from "react";
-import Paginations from "../../components/paginations/Paginations";
-import SearchBar from "../../components/searchBar/SearchBar";
-import Filter from "../../components/filter/Filter";
-import Order from "../../components/order/Order";
-import styles from "../products/Products.module.css";
 import { useDispatch, useSelector } from "react-redux";
-import { setFavorites, showError } from "../../redux/actions";
+import { Link } from "react-router-dom";
+import Catalog from "../../components/catalog/Catalog";
+import Loader from "../../components/loader/Loader";
+import { showError } from "../../redux/actions";
+import { deleteFavorite, getFavorites } from "../../request/favorites";
+import ui from "../../styles/ui.module.css";
 
-import { getFavorites } from "../../request/favorites";
 function Favorites() {
   const dispatch = useDispatch();
   const clientId = useSelector((state) => state.userData.id);
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const [filter, setFilter] = useState({
-    category: "all",
-    price: [4, 95],
-  });
-  const [ordered, setOrdered] = useState("");
+  const [favorites, setFavorites] = useState(null);
 
   useEffect(() => {
-    try {
-      clientId &&
-        getFavorites(clientId).then(({ data }) => {
-          dispatch(setFavorites(data));
-        });
-    } catch (error) {
-      dispatch(showError({ tittle: "Error", message: error.message }));
-      console.log(error.message);
-    }
-  }, []);
+    if (!clientId) return;
+    getFavorites(clientId).then((res) => {
+      setFavorites(res?.data || []);
+      if (!res)
+        dispatch(
+          showError({
+            tittle: "No pudimos cargar tus favoritos",
+            message: "Revisa tu conexión y vuelve a intentarlo.",
+          })
+        );
+    });
+  }, [clientId, dispatch]);
+
+  const handleRemove = async (id) => {
+    await deleteFavorite(clientId, id);
+    setFavorites((prev) => prev.filter((product) => product.id !== id));
+  };
 
   return (
-    <section className={styles.Container}>
-      <SearchBar
-        setFilter={setFilter}
-        setOrdered={setOrdered}
-        setCurrentPage={setCurrentPage}
-      />
-      <div style={{ display: "flex", height: "100%" }}>
-        <div className={styles.Sidebar}>
-          <Filter
-            filter={filter}
-            setFilter={setFilter}
-            setCurrentPage={setCurrentPage}
-          />
-          <Order ordered={ordered} setOrdered={setOrdered} />
+    <main className={ui.page}>
+      <h1 className={ui.title}>Tus favoritos</h1>
+      {!favorites && <Loader />}
+      {favorites?.length === 0 && (
+        <div className={ui.status} style={{ padding: "32px 0" }}>
+          <p className={ui.lead}>
+            Todavía no guardaste nada. Toca el corazón de un producto para
+            encontrarlo aquí.
+          </p>
+          <Link to="/products" className={ui.button}>
+            Ver productos
+          </Link>
         </div>
-        <div className={styles.containerPaginations}>
-          <Paginations
-            currentPage={currentPage}
-            setCurrentPage={setCurrentPage}
-          />
-        </div>
-      </div>
-    </section>
+      )}
+      {favorites?.length > 0 && (
+        <Catalog products={favorites} onRemove={handleRemove} />
+      )}
+    </main>
   );
 }
 
