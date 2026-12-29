@@ -1,83 +1,74 @@
-import { useParams } from "react-router-dom";
-import { getServiceById } from "../../request/services";
 import { useEffect, useState } from "react";
-import Reviews from "../../components/reviews/Reviews";
+import { Link, useParams } from "react-router-dom";
+import { getServiceById } from "../../request/services";
 import { getProfessionalById } from "../../request/professionals";
-import CardProfessional from "../../components/cardProfessional/CardProfessional";
+import Loader from "../../components/loader/Loader";
+import NotFound from "../../components/notFound/NotFound";
+import Reviews from "../../components/reviews/Reviews";
+import { serviceStyle } from "../../utils/muestrario";
+import { formatDuration, formatPrice } from "../../utils/format";
 import styles from "./DetailService.module.css";
-import { Rating, Skeleton, Stack } from "@mui/material";
+import ui from "../../styles/ui.module.css";
 
 function DetailService() {
-  const [service, setService] = useState({});
-  const [professional, setProfessional] = useState({});
   const { id } = useParams();
+  const [service, setService] = useState(null);
+  const [professional, setProfessional] = useState(null);
+  const [notFound, setNotFound] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
 
   useEffect(() => {
-    try {
-      getServiceById(id).then((res) => {
-        setService(res.data);
-        getProfessionalById(res.data.ProfesionalId).then((res) => {
-          setProfessional(res.data);
-        });
+    let current = true;
+    getServiceById(id).then((res) => {
+      if (!current) return;
+      if (!res?.data?.id) return setNotFound(true);
+      setService(res.data);
+      getProfessionalById(res.data.ProfesionalId).then((response) => {
+        if (current) setProfessional(response?.data);
       });
-    } catch (error) {
-      console.log(error.message);
-    }
-
+    });
     return () => {
-      setService({});
+      current = false;
     };
-  }, []);
+  }, [id]);
+
+  if (notFound) return <NotFound />;
+  if (!service)
+    return (
+      <main>
+        <Loader />
+      </main>
+    );
+
+  const { color, focus } = serviceStyle(service.id);
   return (
-    <section className={styles.container}>
-      <h1>Service</h1>
-      {service && (
-        <div className={styles.containerDetail}>
-          {service.image ? (
+    <main>
+      <section style={{ background: color }}>
+        <div className={styles.service}>
+          {!photoFailed && (
             <img
-              className={styles.image}
               src={service.image}
-              alt={service.name}
-            />
-          ) : (
-            <Skeleton
-              sx={{ height: 390, width: 390 }}
-              animation="wave"
-              variant="rectangular"
+              alt=""
+              style={{ objectPosition: focus }}
+              onError={() => setPhotoFailed(true)}
             />
           )}
-          <div className={styles.containerInfo}>
-            <h2>{service.name}</h2>
-            <p className={styles.description}>{service.description}</p>
-            <div>
-              <h3>Duration</h3>
-              <span>{service.duration}</span>
-            </div>
-            <div>
-              <h3>Price</h3>
-              <span>${service.price}</span>
-            </div>
-            <div>
-              <h3 className={styles.rating}>Rating</h3>
-              {service.rate ? (
-                <Stack>
-                  <Rating
-                    value={service.rate < 1 ? 1 : service.rate}
-                    precision={0.5}
-                    readOnly
-                  />
-                </Stack>
-              ) : (
-                <Skeleton variant="rectangular" width={150} />
-              )}
-            </div>
+          <div className={styles.info}>
+            <h1>{service.name}</h1>
+            <p className={styles.price}>{formatPrice(service.price)}</p>
+            <p className={ui.lead}>{service.description}</p>
+            <p className={styles.with}>
+              {professional?.fullname && `Con ${professional.fullname}, `}
+              {formatDuration(service.duration)}
+            </p>
+            <Link to={`/services?servicio=${service.id}`} className={ui.button}>
+              Reservar este servicio
+            </Link>
           </div>
         </div>
-      )}
-      <h3>Professional</h3>
-      <CardProfessional professional={professional} />
+      </section>
       <Reviews comments={service.Comments} rate={service.rate} />
-    </section>
+    </main>
   );
 }
 

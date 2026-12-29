@@ -1,141 +1,71 @@
-.navBar {
-  width: 100%;
-  height: 5rem;
+.header {
+  background: #fff;
+}
+.bar {
+  composes: wrap from "../../styles/ui.module.css";
   display: flex;
-  justify-content: end;
+  flex-wrap: wrap;
   align-items: center;
-  background-color: #fbf4f5;
-  box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.25);
-  -webkit-box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.25);
-  z-index: 100;
-  text-decoration: none;
+  justify-content: space-between;
+  column-gap: 32px;
+  padding-block: 12px;
 }
-.check {
-  display: none;
-}
-.navBar a {
-  display: flex;
-  justify-content: flex-start;
-  text-decoration: none;
-  left: 0;
-}
-.mostrarmenu,
-.ocultarmenu {
-  font-size: 30px;
-  cursor: pointer;
-  display: none;
-  transition: 0.4s;
-}
-.mostrarmenu {
-  order: 1;
-}
-
-.botones {
-  width: 100%;
-  display: flex;
-  justify-content: end;
-  align-items: center;
-  background-color: transparent;
-  overflow: hidden;
-  margin-right: 15px;
-}
-.navBar img {
-  width: 10rem;
-  display: flex;
-  justify-content: flex-start;
-  margin-left: 15px;
-}
-
-* {
-  font-family: "Playfair Display", serif;
-  font-weight: bold;
-  color: var(--text);
+/* el logo trae márgenes transparentes: se recorta con el contenedor */
+.logo {
+  position: relative;
+  display: block;
+  width: 156px;
+  height: 78px;
   overflow: hidden;
 }
-
-.LogInBtn {
+.logo img {
+  position: absolute;
+  top: -48px;
+  left: -8px;
+  width: 170px;
+  max-width: none;
+}
+.links {
   display: flex;
+  gap: clamp(18px, 3vw, 36px);
+  margin-left: auto;
+}
+.links a {
+  display: inline-flex;
   align-items: center;
-  text-decoration: none;
-  background: var(--accent1);
-  color: var(--background);
-  transition: 200ms;
-  border: 0px;
-  padding: 10px 35px 10px 35px;
-  justify-content: center;
-  border-radius: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline 3px transparent;
+  text-underline-offset: 8px;
+  transition: text-decoration-color 0.2s;
 }
-.LogInBtn:hover {
-  background: var(--gradient);
-  color: var(--text);
-  border: 0px;
-  padding: 10px 35px 10px 35px;
-  border-radius: 10px;
-  margin-right: 0.5rem;
-  margin-left: 0.5rem;
+.links a:hover,
+.links a[aria-current="page"] {
+  text-decoration-color: var(--cereza);
 }
-
-.myProfile {
-  background-color: transparent;
-  color: var(--text);
-  transition: 200ms;
-  border: 0px;
-  padding: 10px 35px 10px 35px;
-  justify-content: center;
-  cursor: pointer;
-  margin-right: 0.5rem;
-  margin-left: 0.5rem;
+.icons {
+  display: flex;
+  gap: 4px;
 }
-
-.myProfile:hover {
-  background-color: var(--accent2);
-  color: var(--text);
-  border: 0px;
-  padding: 10px 35px 10px 35px;
-  border-radius: 10px;
-  margin-right: 0.5rem;
-  margin-left: 0.5rem;
+.icons > * {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
 }
-
-@media (max-width: 818px) {
-  .mostrarmenu,
-  .ocultarmenu {
-    display: block;
-  }
-  .mostrarmenu {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-  }
-  .navBar img {
-    position: absolute;
-    top: 10px;
-    left: 1px;
-    width: 8rem;
-    margin-left: 15px;
-  }
-  .botones {
-    position: fixed;
+.icons > *:hover,
+.icons > *[aria-current="page"] {
+  background: var(--soft);
+}
+@media (max-width: 640px) {
+  .links {
+    order: 1;
     width: 100%;
-    height: 100vh;
-    background: var(--background);
-    right: -100%;
-    top: 0;
-    text-align: center;
-    z-index: 100;
-    transition: 0.8s;
-    display: flex;
-    flex-direction: column;
-    justify-content: start;
-    padding-top: 5%;
-    gap:0.5rem;
-  }
-  .ocultarmenu {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-  }
-  .check:checked ~ .botones {
-    right: -15px;
+    margin: 0;
   }
 }

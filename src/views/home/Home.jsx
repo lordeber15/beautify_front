@@ -1,109 +1,128 @@
+import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { useState } from "react";
+import { Link } from "react-router-dom";
 import styles from "./Home.module.css";
-import "@splidejs/react-splide/css";
+import ui from "../../styles/ui.module.css";
 import SectionCards from "../../components/sectionCards/SectionCards";
-import KeyboardDoubleArrowLeftIcon from "@mui/icons-material/KeyboardDoubleArrowLeft";
-import KeyboardDoubleArrowRightIcon from "@mui/icons-material/KeyboardDoubleArrowRight";
-import ima3 from "../../assets/images/Banner1.webp";
-import ima4 from "../../assets/images/Banner2.webp";
-import ima5 from "../../assets/images/Banner3.webp";
-import { Skeleton } from "@mui/material";
+import useServices from "../../hooks/useServices";
+import { serviceStyle } from "../../utils/muestrario";
+import { formatDuration, formatPrice } from "../../utils/format";
+
+//* alturas de las uñas que no están elegidas, para que parezcan una mano
+const HEIGHTS = ["58%", "76%", "70%", "64%", "58%"];
 
 function Home() {
-  const images = [ima3, ima4, ima5];
-  const allProducts = useSelector((state) => state.allProducts);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const products = useSelector((state) => state.allProducts);
+  const { services } = useServices();
+  const [selectedId, setSelectedId] = useState(3);
+  const [withoutPhoto, setWithoutPhoto] = useState([]);
 
-  const handlePrevious = () => {
-    setCurrentImageIndex((prevIndex) =>
-      prevIndex === 0 ? images.length - 1 : prevIndex - 1
-    );
-  };
+  const nails = services
+    .filter(({ id, image }) => image && !withoutPhoto.includes(id))
+    .slice(0, 5);
+  const selected = nails.find(({ id }) => id === selectedId) || nails[0];
 
-  const handleNext = () => {
-    setCurrentImageIndex((prevIndex) =>
-      prevIndex === images.length - 1 ? 0 : prevIndex + 1
-    );
-  };
+  // las fotos vienen de otros sitios: las que ya no existen no se muestran aquí
+  useEffect(() => {
+    services.forEach(({ id, image }) => {
+      const photo = new Image();
+      photo.onerror = () => setWithoutPhoto((prev) => [...prev, id]);
+      photo.src = image;
+    });
+  }, [services]);
 
   return (
-    <div className={styles.Container}>
-      <div className={styles.contenedorSlider}>
-        <div className={styles.btnIzquierda} onClick={handlePrevious}>
-          <KeyboardDoubleArrowLeftIcon />
+    <main>
+      <section
+        className={styles.hero}
+        style={{ background: serviceStyle(selected?.id || 3).color }}
+      >
+        <div className={styles.heroContent}>
+          <div className={styles.heroText}>
+            <h1>Elige tu color. Reserva tu hora.</h1>
+            <div aria-live="polite" className={styles.selected}>
+              {selected && (
+                <>
+                  <p className={styles.selectedName}>
+                    {selected.name}, {formatPrice(selected.price)}
+                  </p>
+                  <p className={styles.selectedText}>{selected.description}</p>
+                </>
+              )}
+            </div>
+            <div className={ui.actions}>
+              <Link
+                to={selected ? `/services?servicio=${selected.id}` : "/services"}
+                className={ui.button}
+              >
+                Reservar este servicio
+              </Link>
+              <Link to="/products" className={ui.secondary}>
+                Ver productos
+              </Link>
+            </div>
+          </div>
+          <div role="group" aria-label="Elige un servicio" className={styles.hand}>
+            {nails.map(({ id, name, image }, index) => {
+              const isSelected = id === selected.id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-label={name}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedId(id)}
+                  style={{ height: isSelected ? "100%" : HEIGHTS[index] }}
+                >
+                  <img
+                    src={image}
+                    alt=""
+                    style={{ objectPosition: serviceStyle(id).focus }}
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className={styles.sliderScreen}>
-          {images ? (
-            <img
-              id="CollectionImagen"
-              className={styles.imagen}
-              src={images[currentImageIndex]}
-              alt="Image"
-            />
-          ) : (
-            <Skeleton
-              sx={{ height: 390, width: 390 }}
-              animation="wave"
-              variant="rectangular"
-            />
-          )}
-        </div>
-        <div className={styles.btnDerecha} onClick={handleNext}>
-          <KeyboardDoubleArrowRightIcon />
-        </div>
+      </section>
 
-        {/* {products.length ? (
-          <Splide
-            aria-label="My Favorite Images"
-            options={{
-              type: "loop",
-              fixedWidth: "50 vw",
-              fixedHeight: "50vw",
-              perPage: 3,
-              focus: "center",
-              gap: "1rem",
-              arrows: true,
-              arrowPath: "",
-              pagination: true,
-              // lazyLoad:'nearby',
-              classes: {
-                arrows: "splide__arrows customArrows",
-                arrow: "splide__arrow customArrow",
-                prev: "splide__arrow--prev customPrevArrow",
-                next: "splide__arrow--next customNextArrow",
-              },
-            }}
-          >
-            {products.map((elem, index) => (
-              <SplideSlide className={styles.splideSlide} key={index}>
-                <PromoCard image={elem.image} id={elem.id} name={elem.name} />
-              </SplideSlide>
-            ))}
-          </Splide>
-        ) : (
-          <div>waiting...</div>
-        )} */}
-      </div>
-      <h2 className={styles.description}>
-        Take a look at the best prices in town!
-      </h2>
-      {allProducts && (
-        <SectionCards
-          nameSection={"Most populars"}
-          arrayProducts={allProducts}
-          populars={true}
-        />
-      )}
-      {allProducts && (
-        <SectionCards
-          nameSection={"Pencil"}
-          arrayProducts={allProducts}
-          category={"Pencil"}
-          isCategory={true}
-        />
-      )}
-    </div>
+      <section className={styles.menu}>
+        <div className={styles.menuText}>
+          <h2>La carta de servicios</h2>
+          <p>
+            Cada servicio tiene su color. Lo verás igual al reservar y en tu
+            historial.
+          </p>
+        </div>
+        <ul className={styles.menuList}>
+          {services.map((service) => (
+            <li key={service.id}>
+              <Link to={`/services?servicio=${service.id}`}>
+                <span
+                  aria-hidden="true"
+                  className={styles.menuNail}
+                  style={{ background: serviceStyle(service.id).color }}
+                />
+                <span>
+                  <strong>{service.name}</strong>
+                  <span className={ui.muted}>
+                    {service.professional && `Con ${service.professional}, `}
+                    {formatDuration(service.duration)}
+                  </span>
+                </span>
+                <span className={styles.menuPrice}>
+                  {formatPrice(service.price)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <SectionCards title="Llévate el color a casa" products={products}>
+        <Link to="/products">Ver los {products.length} productos</Link>
+      </SectionCards>
+    </main>
   );
 }
 

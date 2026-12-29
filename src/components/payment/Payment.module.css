@@ -1,0 +1,21 @@
+.payment {
+  display: grid;
+  place-items: center;
+  padding: clamp(32px, 6vw, 80px) 20px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(460px, 100%);
+  padding: 88px 32px 32px;
+  border-radius: 180px 180px 36px 36px;
+  background: #fff;
+  text-align: center;
+}
+.card h1 {
+  font-size: 40px;
+}
+.total {
+  font: 800 56px/1 var(--font-display);
+}

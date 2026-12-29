@@ -1,0 +1,77 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin: 32px 0 40px;
+}
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.groups button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+.groups button:hover {
+  background: var(--soft);
+}
+.groups button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex: 0 1 460px;
+}
+.controls label {
+  flex: 1 1 170px;
+}
+.controls label:first-child {
+  flex: 2 1 200px;
+}
+.total {
+  margin-bottom: 20px;
+  color: var(--muted);
+}
+.none {
+  font: 800 28px/1.15 var(--font-display);
+  max-width: 24ch;
+}
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 56px;
+}
+.pages button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pages button:hover:not(:disabled) {
+  background: var(--soft);
+}
+.pages button[aria-current="page"] {
+  background: var(--ink);
+  color: #fff;
+}
+.pages button:disabled {
+  color: #a08c9b;
+}

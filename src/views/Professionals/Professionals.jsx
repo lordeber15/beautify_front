@@ -1,25 +1,31 @@
-import ProfessionalsTable from '../../components/ProfessionalsTable/ProfessionalsTable'
-import styles from './Professionals.module.css'
-import { IconButton } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add';
-import paleta from '../../assets/images/Paleta'
-import { useNavigate } from 'react-router-dom';
+import { Link } from "react-router-dom";
+import AdminPage from "../../components/adminPage/AdminPage";
+import AdminTable from "../../components/adminPage/AdminTable";
+import { getAllProfessionals } from "../../request/professionals";
+import ui from "../../styles/ui.module.css";
 
-export default function Professionals(){
+const columns = [
+  { field: "fullname", headerName: "Nombre", minWidth: 190, flex: 1 },
+  { field: "service", headerName: "Servicio", minWidth: 220, flex: 1 },
+  { field: "mail", headerName: "Correo", minWidth: 230, flex: 1 },
+  { field: "direction", headerName: "Dirección", minWidth: 190, flex: 1 },
+];
 
-    const navigate = useNavigate()
-
-    return(
-        <div className={styles.container}>
-            <ProfessionalsTable/>
-            <div className={styles.aux} onClick={()=>navigate('/dashboardAdmin/newProfessional')}>
-                <IconButton
-                    className={styles.iconButton}
-                >
-                    <div></div>
-                    <AddIcon className={styles.plus} style={{fill:paleta.background,scale:'400%'}}/>
-                </IconButton>
-            </div>
-        </div>
-    )
+export default function Professionals() {
+  return (
+    <AdminPage
+      title="Profesionales"
+      action={
+        <Link to="/dashboardAdmin/newProfessional" className={ui.button}>
+          Agregar profesional
+        </Link>
+      }
+    >
+      <AdminTable
+        load={getAllProfessionals}
+        columns={columns}
+        empty="Todavía no hay profesionales."
+      />
+    </AdminPage>
+  );
 }

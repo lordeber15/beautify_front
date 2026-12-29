@@ -1,36 +1,25 @@
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Stack from "@mui/material/Stack";
 import styles from "./AlertWarning.module.css";
-import { Collapse } from "@mui/material";
-import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { clearError } from "../../redux/actions";
+import CloseIcon from "@mui/icons-material/Close";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 
-function AlertWarning({ messageAlert = "error...", tittleAlert = "Warning" }) {
-  //Con este estado se controla la visibilidad de la alerta en el componente Collapse
-  const [open, setOpen] = useState(true);
+function AlertWarning({ messageAlert, tittleAlert }) {
   const dispatch = useDispatch();
-
   return (
-    <div className={styles.container}>
-      <Stack sx={{ width: "100%" }} spacing={2}>
-        <Collapse in={open}>
-          <Alert
-            style={{ backgroundColor: "#f5b7b1" }}
-            severity="warning"
-            onClose={() => {
-              dispatch(clearError());
-              setOpen(false);
-            }}
-          >
-            <AlertTitle style={{ fontWeight: "bold" }}>
-              {tittleAlert}
-            </AlertTitle>
-            {messageAlert}
-          </Alert>
-        </Collapse>
-      </Stack>
+    <div className={styles.container} role="alert">
+      <ErrorOutlineIcon aria-hidden="true" />
+      <p>
+        <strong>{tittleAlert}</strong>
+        {messageAlert}
+      </p>
+      <button
+        type="button"
+        aria-label="Cerrar aviso"
+        onClick={() => dispatch(clearError())}
+      >
+        <CloseIcon />
+      </button>
     </div>
   );
 }

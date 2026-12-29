@@ -1,160 +1,40 @@
-import axios from "axios";
+import { getAllAppointments } from "./appointments";
+import { getAllClients } from "./clients";
+import { getProducts } from "./product";
+import { getAllProfessionals } from "./professionals";
+import { getServices } from "./services";
 
-
-export async function getTopFiveRatingProducts() {
-  try {
-    const response = await axios.get(`/products`);
-    const products = response.data;
-
-
-    products.sort((a, b) => b.rate - a.rate);
-
-
-    const roundedProducts = products.map((product) => {
-      return {
-        ...product,
-        rate: Number(product.rate.toFixed(1)),
-      };
-    });
-
-
-    const topFiveProducts = roundedProducts.slice(0, 5);
-
-    return topFiveProducts;
-  } catch (error) {
-    console.error("Error while retrieving the top-rated products:", error);
-    return [];
-  }
-}
-
-export async function getTotalClientes() {
-  try {
-    const response = await axios.get(`/client`);
-    const totalClientes = response.data.length;
-    return totalClientes;
-  } catch (error) {
-    console.error("Error while retrieving the total number of clients:", error);
-    return 0;
-  }
-}
-export async function getTotalProductos() {
-
-
-  try {
-    const response = await axios.get(`/products`);
-    const totalProductos = response.data.length;
-    return totalProductos;
-  } catch (error) {
-    console.error("Error while retrieving the total number of products:", error);
-    return 0;
-  }
-}
-
-export async function getTotalServices() {
-
-  try {
-    const response = await axios.get(`/services`);
-    const totalServices = response.data.length;
-    return totalServices;
-  } catch (error) {
-    console.error("Error al obtener el total de servicios:", error);
-    return 0;
-  }
-}
-
-export async function getTotalAppointments() {
-  try {
-    const response = await axios.get(`/appointments`);
-    const totalAppointments = response.data.length;
-    return totalAppointments;
-  } catch (error) {
-    console.error("Error fetching total appointments:", error);
-    return 0;
-  }
-}
-
-export async function getTotalProfesionales() {
-  try {
-    const response = await axios.get(`/profesionals`);
-    const totalProfesionales = response.data.length;
-    return totalProfesionales;
-  } catch (error) {
-    console.error("Error al obtener el total de profesionales:", error);
-    return 0;
-  }
-}
-
-
-
-export async function getProductsByCategories() {
-  try {
-    const response = await axios.get(`/products`);
-
-    const productos = response.data;
-
-    const numeroProductosPorCategoria = {};
-
-    productos.forEach((producto) => {
-      const { category } = producto;
-
-      if (numeroProductosPorCategoria[category]) {
-        numeroProductosPorCategoria[category]++;
-      } else {
-        numeroProductosPorCategoria[category] = 1;
-      }
-    });
-
-    return numeroProductosPorCategoria;
-  } catch (error) {
-    console.error('Error when retrieving the number of products per category:', error);
-    return {};
-  }
-}
-
-export async function getProductosMinMaxPrecio() {
-  try {
-    const response = await axios.get(`/products`);
-
-    const productos = response.data;
-
-    productos.sort((a, b) => b.price - a.price);
-
-    const productoMasCaro = productos[0];
-    const productoMasBarato = productos[productos.length - 1];
-
-    return {
-      " higher Price": productoMasCaro.price,
-      "Lower Price": productoMasBarato.price,
-    };
-  } catch (error) {
-    console.error("Error al obtener el producto más caro y más barato", error);
-    return null;
-  }
-}
-
-
-
-export async function getStaticsAppointments() {
-  const appointments = await axios.get(`/appointments`);
-  const appointmentsData = appointments.data;
-
-  const appointmentTypesCount = {};
-
-  appointmentsData.forEach((appointment) => {
-    const { name } = appointment.Service;
-    if (appointmentTypesCount[name]) {
-      appointmentTypesCount[name]++;
-    } else {
-      appointmentTypesCount[name] = 1;
-    }
+const countBy = (items, getKey) => {
+  const counts = new Map();
+  items.forEach((item) => {
+    const key = getKey(item);
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
   });
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+};
 
-  const maxCount = Math.max(...Object.values(appointmentTypesCount));
-  const mostFrequentAppointment = Object.keys(appointmentTypesCount).find(
-    (name) => appointmentTypesCount[name] === maxCount
-  );
+//* datos del resumen del panel, con una sola petición por recurso
+export const getDashboard = async () => {
+  const [products, clients, services, appointments, professionals] = (
+    await Promise.all([
+      getProducts(),
+      getAllClients(),
+      getServices(),
+      getAllAppointments(),
+      getAllProfessionals(),
+    ])
+  ).map((res) => res?.data || []);
 
   return {
-    [mostFrequentAppointment]: maxCount
+    totals: { products, clients, services, appointments, professionals },
+    byService: countBy(appointments, ({ Service }) => Service?.name),
+    byCategory: countBy(products, ({ category }) => category),
+    topRated: [...products].sort((a, b) => b.rate - a.rate).slice(0, 5),
+    lowStock: products
+      .filter(({ stock }) => stock < 10)
+      .sort((a, b) => a.stock - b.stock)
+      .slice(0, 5),
   };
-}
+};

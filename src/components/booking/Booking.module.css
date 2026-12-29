@@ -1,0 +1,181 @@
+.booking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 40px 56px;
+  margin-top: 40px;
+}
+.steps {
+  flex: 999 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+.services {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 44%), 1fr));
+  gap: 20px 14px;
+  margin-top: 18px;
+}
+.services button {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.rim {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--nail);
+  transition: background-color 0.2s;
+}
+.services button:hover .rim {
+  background: var(--line);
+}
+.services button[aria-pressed="true"] .rim {
+  background: var(--cereza);
+}
+.price {
+  display: block;
+  font-weight: 400;
+}
+
+.dayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dayHead h2 span {
+  margin-left: 6px;
+  font: 400 17px var(--font-body);
+  letter-spacing: 0;
+}
+.dayHead > div {
+  flex: none;
+}
+.dayHead button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.dayHead button:hover:not(:disabled) {
+  background: var(--soft);
+}
+.dayHead button:disabled {
+  color: #a08c9b;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.days button,
+.hours button {
+  border: 2px solid var(--line);
+  background: #fff;
+  transition: border-color 0.2s;
+}
+.days button {
+  min-height: 72px;
+  border-radius: 18px;
+}
+.days button span {
+  display: block;
+}
+.days button strong {
+  font: 800 24px/1.1 var(--font-display);
+}
+.days button:hover:not(:disabled),
+.hours button:hover:not(:disabled),
+.days button[aria-pressed="true"],
+.hours button[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+.days button:disabled {
+  border-color: transparent;
+  color: #7a6875;
+}
+.hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 52px;
+  margin-top: 18px;
+}
+.hours button {
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hours button:disabled {
+  color: #7a6875;
+  text-decoration: line-through;
+}
+.note {
+  margin-top: 12px;
+}
+
+.summary {
+  flex: 1 1 320px;
+  padding: 88px 32px 32px;
+  border-radius: 180px 180px 36px 36px;
+  text-align: center;
+  transition: background-color 0.5s;
+}
+.summary h2 {
+  font-size: 36px;
+}
+.summary > p:first-of-type {
+  margin: 12px 0 28px;
+}
+.when {
+  font: 800 24px/1.3 var(--font-display);
+}
+.when span {
+  display: inline-block;
+}
+.when span::first-letter {
+  text-transform: uppercase;
+}
+.total {
+  margin: 28px 0;
+  font: 800 56px/1 var(--font-display);
+}
+.summaryButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.summary button:disabled {
+  background: transparent;
+  border: 2px dashed var(--ink);
+  color: var(--ink);
+}
+.summary > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (min-width: 980px) {
+  .summary {
+    position: sticky;
+    top: 24px;
+  }
+}

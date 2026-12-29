@@ -1,161 +1,42 @@
-.overlay {
-  z-index: 99;
-  position: fixed;
-  top: 0px;
-  left: 0px;
-  background-color: rgba(0, 0, 0, 0.5);
-  width: 100vw;
-  height: 100vh;
-}
-.loginContainer {
-  position: absolute;
+.login {
   display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  font-size: 60px;
-  /* background-color: var(--background); */
-  background-color: transparent;
-
-  height: 100vh;
-  /* z-index: 0; */
+  flex-wrap: wrap;
+  background: var(--lila);
 }
-.LoginForm span {
-  font-size: medium;
-  font-family: "Josefin Sans", sans-serif;
-  font-weight: bold;
-  color: var(--text-alt);
-}
-.LoginForm p {
-  font-size: small;
-  font-weight: bold;
-}
-
-.LoginForm {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background-color: var(--background);
-  transition: 200ms;
-  width: fit-content;
-  height: fit-content;
-  padding: 2.5rem 1.8rem;
+.photo {
+  flex: 1 1 360px;
   display: flex;
-  flex-direction: column;
-  border-radius: 10px;
-  z-index: 999;
-}
-.LoginForm input {
-  margin-top: 2%;
-  margin-right: 2%;
-  height: 2rem;
-  width: 95%;
-  font-family: "Josefin Sans", sans-serif;
-  background-color: transparent;
-  border: 2px solid var(--text-alt);
-  border-radius: 10px;
-  align-self: center;
-
-  padding-left: 5px;
-}
-.LoginForm input::placeholder {
-  padding-left: 5px;
-}
-.LoginForm p {
-  align-self: flex-start;
-  margin-bottom: 2%;
-}
-.closeButton {
-  background-color: transparent;
-  position: absolute;
-  top: 10px;
-  right: 20px;
-  border: none;
-  color: var(--text-alt);
-  font-size: large;
-  cursor: pointer;
-}
-.Inputs {
-  display: flex;
-  flex-direction: column;
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-}
-.BotonLogin {
-  margin-bottom: 5%;
-  width: 50%;
-  align-self: center;
-  background-color: var(--accent1);
-  border: 0px;
-  font-family: "Playfair Display", serif;
-  font-weight: bold;
-  border-radius: 5px;
-  padding: 10px 35px 10px 35px;
-  cursor: pointer;
-  transition: 200ms;
-  color: var(--text);
-}
-.BotonLogin:disabled {
-  background-color: var(--muted);
-  color: var(--text);
-}
-
-.BotonLogin:hover:disabled {
-  background-color: var(--muted);
-  color: var(--text);
-  cursor: auto;
-}
-
-.BotonLogin:not(:disabled):hover {
-  background: linear-gradient(90deg, var(--accent1) 0%, var(--accent2) 100%);
-  color: #fef2f4;
-}
-.BotonSwitch {
-  width: fit-content;
-  height: fit-content;
-  border: 0px;
-  background-color: transparent;
-  margin-left: 4px;
-  color: var(--accent1);
-}
-.Switch:hover {
-  text-decoration: underline;
-  cursor: pointer;
-}
-.BotonGoogle img {
-  height: 1.5rem;
-  margin-left: 5px;
-}
-.BotonGoogle {
-  padding: 0.5rem;
-  display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  width: 70%;
-  align-self: center;
-  border: 0px;
-  border-radius: 5px;
-  box-shadow: 4px 4px 8px #d14d7286;
-  color: var(--text);
-  background-color: var(--accent2);
-  cursor: pointer;
+  padding: 48px 32px 0;
 }
-.BotonGoogle p {
-  height: 24px;
-  font-size: medium;
-  align-self: center;
-  justify-self: center;
-  margin: 0px;
+.photo img {
+  width: min(400px, 100%);
+  height: min(560px, 100%);
+  border-radius: 999px 999px 0 0;
+  object-fit: cover;
 }
-.valideEmail {
-  color: rgb(3, 167, 3);
-  font-size: 0.8rem;
-  text-align: center;
-  display: block;
+.side {
+  flex: 1 1 400px;
+  padding: clamp(32px, 6vw, 88px) clamp(20px, 6vw, 88px);
+  background: #fff;
 }
-
-.LoginForm > h4 {
-align-self:center
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 420px;
+}
+.form h1 {
+  font-size: clamp(42px, 5vw, 64px);
+}
+@media (max-width: 800px) {
+  .photo {
+    height: 240px;
+    padding-top: 28px;
+  }
+  .photo img {
+    width: 220px;
+    height: 100%;
+  }
 }

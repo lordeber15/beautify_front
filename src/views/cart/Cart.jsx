@@ -1,286 +1,223 @@
-import styles from "./Cart.module.css";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
-import { useState, useEffect } from "react";
-import { initMercadoPago } from "@mercadopago/sdk-react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { showError } from "../../redux/actions";
-import logoBeautify from "../../assets/images/logo-beautify-500x500.png";
-
-// import Footer from "../../components/footerAll/FooterAll";
-
-import askPreference from "../../request/preference";
+import { Link, useNavigate } from "react-router-dom";
+import styles from "./Cart.module.css";
+import ui from "../../styles/ui.module.css";
 import AlertDialogSlide from "../../components/slideDialog/slideDialog";
+import Nail from "../../components/nail/Nail";
+import Stepper from "../../components/stepper/Stepper";
+import askPreference from "../../request/preference";
 import { getClient } from "../../request/clients";
-import useToggle from "../../hooks/useToggle";
+import { showError } from "../../redux/actions";
+import { cleanText, formatMoney } from "../../utils/format";
+import { colorById } from "../../utils/muestrario";
+import { getStoredCart, store } from "../../utils/storage";
 
-initMercadoPago("TEST-6baebe46-f407-406f-8011-2f812f18a2a3");
+//* el id 0 representa el saldo del cliente (negativo = a favor)
+const BALANCE_ID = 0;
 
-function Cart() {
+function Cart({ handleLoginClick }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const [cart, setCart] = useState([]);
+  const userData = useSelector((state) => state.userData);
+  const [cart, setCart] = useState(getStoredCart);
   const [balance, setBalance] = useState(0);
-  const [openCheckoutDialog, setOpenCheckoutDialog] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState(false);
-  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-  const [isBalance, setIsBalance] = useToggle(false);
-  const [loading, setLoading] = useState(false);
-  //*** validar el carrito
-  let cantArticulos = cart.length;
-  let totalPrice = 0;
-  for (let i = 0; i < cart.length; i++) {
-    totalPrice += (cart[i].price - cart[i].discount) * cart[i].quantity;
-  }
+  const [itemToDelete, setItemToDelete] = useState(null);
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
-    const cartData = JSON.parse(localStorage.getItem("cart"));
-    //Se trae el balance del usuario y si es es null se setea en 0
-    const email = JSON.parse(localStorage.getItem("userData")).email;
-    getClient(email).then((res) => {
-      let balanceDb = res.data.balance;
-      cartData.forEach((element) => {
-        if (element.id === 0) {
-          setIsBalance(true);
-        }
-      });
-      if (!balanceDb) {
-        balanceDb = 0;
-      }
-      setBalance(balanceDb);
-    });
+    if (!userData.email) return;
+    getClient(userData.email).then((res) => setBalance(res?.data?.balance || 0));
+  }, [userData.email]);
 
-    setCart(cartData);
-  }, []);
-
-  const handleDelete = (id) => {
-    if (id === 0 && isBalance) setIsBalance(false);
-    const newCart = cart.filter((cartItem) => cartItem.id != id);
-    localStorage.setItem("cart", JSON.stringify(newCart));
+  const updateCart = (newCart) => {
+    store("cart", newCart);
     setCart(newCart);
   };
 
-  const handleAddBalance = () => {
-    setCart((prevState) => [
-      ...prevState,
-      {
-        description: "Balance",
-        discount: 0,
-        id: 0,
-        image: logoBeautify,
-        name: "Balance",
-        price: balance,
-        quantity: 1,
-        state: true,
-        stock: 1,
-      },
-    ]);
-    const objBalance = {
-      description: "Balance",
-      discount: 0,
-      id: 0,
-      image: logoBeautify,
-      name: "Balance",
-      price: balance,
-      quantity: 1,
-      state: true,
-      stock: 1,
-    };
+  const products = cart.filter(({ id }) => id !== BALANCE_ID);
+  const usesBalance = products.length !== cart.length;
+  const subtotal = products.reduce(
+    (sum, item) => sum + (item.price - item.discount) * item.quantity,
+    0
+  );
+  const appliedBalance = usesBalance ? balance : 0;
+  const total = subtotal + appliedBalance;
 
-    const cartLS = JSON.parse(localStorage.getItem("cart"));
-    cartLS.push(objBalance);
-    localStorage.setItem("cart", JSON.stringify(cartLS));
-    setIsBalance(true);
-  };
+  const toggleBalance = () =>
+    updateCart(
+      usesBalance
+        ? products
+        : [
+            ...products,
+            {
+              description: "Saldo",
+              discount: 0,
+              id: BALANCE_ID,
+              image: "",
+              name: "Saldo",
+              price: balance,
+              quantity: 1,
+              state: true,
+              stock: 1,
+            },
+          ]
+    );
 
-  const handleQuantity = (event) => {
-    const name = event.target.name;
-    const id = Number(event.target.value);
-    const newCart = [...cart];
+  const handleQuantity = (id, quantity) =>
+    updateCart(
+      cart.map((item) => (item.id === id ? { ...item, quantity } : item))
+    );
 
-    for (let i = 0; i < newCart.length; i++) {
-      if (newCart[i].id === id) {
-        if (name == "less") {
-          if (newCart[i].quantity - 1 >= 1) {
-            newCart[i].quantity = newCart[i].quantity - 1;
-          }
-        } else {
-          if (newCart[i].quantity + 1 <= newCart[i].stock) {
-            newCart[i].quantity = newCart[i].quantity + 1;
-          }
-        }
-      }
-    }
-    localStorage.setItem("cart", JSON.stringify(newCart));
-    setCart(newCart);
+  const handleDelete = () => {
+    const rest = cart.filter(({ id }) => id !== itemToDelete.id);
+    // sin productos tampoco queda nada donde usar el saldo
+    updateCart(rest.some(({ id }) => id !== BALANCE_ID) ? rest : []);
+    setItemToDelete(null);
   };
-
-  const handleClickOpenCheckoutDialog = () => {
-    setOpenCheckoutDialog(true);
-  };
-  const handleCloseCheckoutDialog = () => {
-    setOpenCheckoutDialog(false);
-  };
-
-  const handleClickOpenDeleteDialog = (e) => {
-    setItemToDelete(Number(e.target.value));
-    setOpenDeleteDialog(true);
-  };
-  const handleCloseDeleteDialog = () => {
-    setOpenDeleteDialog(false);
-  };
-
-  const emailUsuario = useSelector((state) => state.userData.email);
 
   const handleCheckOut = async () => {
-    try {
-      localStorage.removeItem("preference");
-      //const localCarrito = JSON.parse(localStorage.getItem("cart"));
-      const carrito = cart.map((element) => {
-        return {
-          title: element.name,
-          quantity: element.quantity,
-          unit_price: element.price - element.discount,
-          id: element.id,
-        };
-      });
-      let aux = [...carrito, emailUsuario];
-      const respMP = await askPreference(aux);
-      localStorage.setItem("preference", JSON.stringify(respMP.data.id));
-      setLoading(true);
-    } catch (error) {
-      dispatch(
+    setPaying(true);
+    localStorage.removeItem("preference");
+    const items = cart.map((item) => ({
+      title: item.name,
+      quantity: item.quantity,
+      unit_price: item.price - item.discount,
+      id: item.id,
+    }));
+    const response = await askPreference([...items, userData.email]);
+    setPaying(false);
+    if (!response?.data?.id)
+      return dispatch(
         showError({
-          tittle: "Wrong-cart",
-          message:
-            "There was an error processing the cart, please try again later",
+          tittle: "No pudimos preparar el pago",
+          message: "Tu carrito sigue guardado. Vuelve a intentarlo en un momento.",
         })
       );
-    }
+    store("preference", response.data.id);
+    // sin cita pendiente, la página de éxito sabe que se pagó el carrito
+    store("appointment", {});
+    navigate("/checkout");
   };
 
+  if (!products.length)
+    return (
+      <main className={ui.status}>
+        <h1 className={ui.title}>Tu carrito está vacío</h1>
+        <p className={ui.lead}>
+          {userData.id
+            ? "Elige tus colores favoritos y vuelve aquí para pagar."
+            : "Inicia sesión para ver lo que guardaste o elige algo nuevo."}
+        </p>
+        <div className={ui.actions}>
+          <Link to="/products" className={ui.button}>
+            Ver productos
+          </Link>
+          {!userData.id && (
+            <button
+              type="button"
+              className={ui.secondary}
+              onClick={handleLoginClick}
+            >
+              Iniciar sesión
+            </button>
+          )}
+        </div>
+      </main>
+    );
+
   return (
-    <div className={styles.containerGlobal}>
-      <div className={styles.containerArticulos}>
-        <div className={styles.continuarComprando}>
-          <ArrowBackIosNewIcon />
-          <NavLink to="/products">Continue buying</NavLink>
-        </div>
-        <hr />
-        <div className={styles.textArticulo}>
-          <label className={styles.txtCarrito}>Shopping cart</label>
-          <label className={styles.cantCart}>
-            You have {cantArticulos} items in your cart
-          </label>
-        </div>
-        {balance !== 0 && (
-          <div className={styles.textBalance}>
-            Has a balance of ${Math.abs(balance).toFixed(2)} in your favor{" "}
-          </div>
-        )}
-        <label className={styles.txtCarrito}>
-          Total price $ {totalPrice.toFixed(2)}
-        </label>
-        {cart.map((cartItem) => (
-          <div key={cartItem.id} className={styles.articulo}>
-            <div className={styles.imgAndDetail}>
-              <div className={styles.containerimagenArticulo}>
-                <Link to={`/detailProduct/${cartItem.id}`}>
-                  <img className={styles.imagenArticulo} src={cartItem.image} />
+    <main className={ui.page}>
+      <h1 className={ui.title}>Tu carrito</h1>
+      <div className={styles.cart}>
+        <ul className={styles.items}>
+          {products.map((item) => {
+            const name = cleanText(item.name);
+            const unit = item.price - item.discount;
+            return (
+              <li key={item.id}>
+                <Link
+                  to={`/detailProduct/${item.id}`}
+                  aria-hidden="true"
+                  tabIndex={-1}
+                >
+                  <Nail src={item.image} color={colorById(item.id)} />
                 </Link>
-              </div>
-              <div className={styles.detallesArticulo}>
-                <label className={styles.nameProduct}>{cartItem.name}</label>
-                <label className={styles.descriptionProduct}>
-                  {cartItem.description.slice(0, 50)}...
-                </label>
-              </div>
-            </div>
-            <div className={styles.botonesArticulo}>
-              <div className={styles.precio}>
-                Unit price ${cartItem.price - cartItem.discount}
-              </div>
-              <div className={styles.cantidad}>
-                <div className={styles.btnupdown}>
-                  <button
-                    disabled={cartItem.quantity === 1}
-                    className={styles.btnCart}
-                    onClick={handleQuantity}
-                    name="less"
-                    value={cartItem.id}
-                  >
-                    -
-                  </button>
-                  <h3 className={styles.cantidadProduct}>
-                    {cartItem.quantity} un
-                  </h3>
-                  <button
-                    disabled={cartItem.quantity === cartItem.stock}
-                    className={styles.btnCart}
-                    onClick={handleQuantity}
-                    name="add"
-                    value={cartItem.id}
-                  >
-                    +
-                  </button>
+                <div className={styles.detail}>
+                  <Link to={`/detailProduct/${item.id}`}>{name}</Link>
+                  <span className={ui.muted}>{formatMoney(unit)} cada uno</span>
+                  <div className={styles.controls}>
+                    <Stepper
+                      label={`Cantidad de ${name}`}
+                      value={item.quantity}
+                      max={item.stock}
+                      onChange={(quantity) => handleQuantity(item.id, quantity)}
+                    />
+                    <button
+                      type="button"
+                      className={ui.textButton}
+                      aria-label={`Quitar ${name}`}
+                      onClick={() => setItemToDelete(item)}
+                    >
+                      Quitar
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className={styles.precio}>
-                Subtotal ${" "}
-                {Number(
-                  (cartItem.price - cartItem.discount) * cartItem.quantity
-                ).toFixed(2)}
-              </div>
-              <button
-                className={styles.btnDelete}
-                onClick={handleClickOpenDeleteDialog}
-                value={cartItem.id}
-              ></button>
-            </div>
-          </div>
-        ))}
-        {cantArticulos > 0 && totalPrice > 0 && (
+                <strong>{formatMoney(unit * item.quantity)}</strong>
+              </li>
+            );
+          })}
+        </ul>
+        <aside className={styles.summary}>
+          <h2>Resumen</h2>
+          <dl>
+            <dt>Productos</dt>
+            <dd>{formatMoney(subtotal)}</dd>
+            {usesBalance && (
+              <>
+                <dt>{balance < 0 ? "Saldo a favor" : "Saldo pendiente"}</dt>
+                <dd>{formatMoney(balance)}</dd>
+              </>
+            )}
+            <dt className={styles.total}>Total</dt>
+            <dd className={styles.total}>{formatMoney(total)}</dd>
+          </dl>
+          {balance !== 0 && (
+            <label className={styles.balance}>
+              <input
+                type="checkbox"
+                checked={usesBalance}
+                onChange={toggleBalance}
+              />
+              {balance < 0
+                ? `Usar mi saldo a favor de ${formatMoney(-balance)}`
+                : `Sumar mi saldo pendiente de ${formatMoney(balance)}`}
+            </label>
+          )}
+          {total <= 0 && (
+            <p className={styles.warning}>
+              El total debe ser mayor que tu saldo. Agrega algún producto más.
+            </p>
+          )}
           <button
-            className={styles.checkout}
-            onClick={() => {
-              handleCheckOut();
-              handleClickOpenCheckoutDialog();
-            }}
+            type="button"
+            className={styles.pay}
+            disabled={total <= 0 || paying}
+            onClick={handleCheckOut}
           >
-            Checkout
+            {paying ? "Preparando el pago…" : "Pagar con Mercado Pago"}
           </button>
-        )}
-        {totalPrice < 0 && (
-          <span className={styles.errorBalance}>
-            Total amount must be higher than current balance
-          </span>
-        )}
-        {cantArticulos > 0 && balance !== 0 && !isBalance && (
-          <button className={styles.btnBalance} onClick={handleAddBalance}>
-            Use my benefit
-          </button>
-        )}
+        </aside>
       </div>
       <AlertDialogSlide
-        handleCloseDialog={handleCloseDeleteDialog}
-        openDialog={openDeleteDialog}
-        yesCallback={() => {
-          handleDelete(itemToDelete);
-          handleCloseDeleteDialog();
-        }}
-        questionText={"Are you sure you wanna remove that item from your card?"}
+        openDialog={Boolean(itemToDelete)}
+        handleCloseDialog={() => setItemToDelete(null)}
+        yesCallback={handleDelete}
+        questionText="¿Quitar este producto?"
+        detail={cleanText(itemToDelete?.name)}
+        yesText="Quitar"
       />
-      {loading ? (
-        <AlertDialogSlide
-          handleCloseDialog={handleCloseCheckoutDialog}
-          openDialog={openCheckoutDialog}
-          yesCallback={() => navigate("/checkout")}
-          questionText={"Are you sure you wanna proceed to purchase?"}
-        />
-      ) : (
-        <></>
-      )}
-    </div>
+    </main>
   );
 }
 

@@ -1,63 +1,48 @@
-import Button from "@mui/material/Button";
+import { useEffect, useId, useState } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
-// import DialogContent from "@mui/material/DialogContent";
-// import DialogContentText from "@mui/material/DialogContentText";
+import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import Slide from "@mui/material/Slide";
-import { forwardRef } from "react";
-const Transition = forwardRef(function Transition(props, ref) {
-  return <Slide direction="up" ref={ref} {...props} />;
-});
+import ui from "../../styles/ui.module.css";
 
+//* Diálogo de confirmación: el botón principal nombra la acción
 export default function AlertDialogSlide({
   openDialog,
   handleCloseDialog,
   yesCallback,
-  questionText,
+  busy = false,
+  ...texts
 }) {
+  const id = useId();
+  // conserva los textos mientras se cierra, para que no cambien a la vista
+  const [shown, setShown] = useState(texts);
+  useEffect(() => {
+    if (openDialog) setShown(texts);
+  }, [openDialog]);
+  const { questionText, detail, yesText, noText = "Volver" } = openDialog
+    ? texts
+    : shown;
   return (
-    <div>
-      <Dialog
-        open={openDialog}
-        TransitionComponent={Transition}
-        keepMounted
-        onClose={handleCloseDialog}
-        aria-labelledby="alert-dialog-slide-title"
-        aria-describedby="alert-dialog-slide-description"
-      >
-        <DialogTitle
-          id="alert-dialog-slide-title"
-          style={{
-            color: "#3d3b54",
-            fontFamily: "Playfair Display",
-            fontWeight: "bold",
-          }}
+    <Dialog open={openDialog} onClose={handleCloseDialog} aria-labelledby={id}>
+      <DialogTitle id={id}>{questionText}</DialogTitle>
+      {detail && <DialogContent>{detail}</DialogContent>}
+      <DialogActions>
+        <button
+          type="button"
+          className={ui.secondary}
+          onClick={handleCloseDialog}
         >
-          {questionText}
-        </DialogTitle>
-        <DialogActions>
-          <Button
-            onClick={yesCallback}
-            style={{ backgroundColor: "#d14d72", color: "#fef2f4" }}
-          >
-            Yes
-          </Button>
-          <Button onClick={handleCloseDialog} style={{ color: "#d14d72" }}>
-            No
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </div>
+          {noText}
+        </button>
+        <button
+          type="button"
+          className={ui.button}
+          disabled={busy}
+          onClick={yesCallback}
+        >
+          {yesText}
+        </button>
+      </DialogActions>
+    </Dialog>
   );
 }
-
-// estados y funciones a definir en el componente que lo usa
-
-// const [openDialog, setOpenDialog] = useState(false);
-// const handleClickOpenDialog = () => {
-//   setOpenDialog(true);
-// };
-// const handleCloseDialog = () => {
-//   setOpenDialog(false);
-// };

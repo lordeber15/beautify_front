@@ -1,32 +1,15 @@
-import styles from "./PasswordSecurity.module.css";
-
-const regexMediumHigh = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/;
-const regexMediumLow1 = /^(?=.*\d.*)(?=.*[a-zA-Z].*).{6,}$/;
-const regexMediumLow2 = /^(?=.*[A-Z])[a-zA-Z]{6,}$/;
-const regexHigh = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{6,}$/;
-
 const checkSecurity = (password) => {
-  let security = "";
-  if (password.length >= 6) {
-    security = "Low";
-    if (password.match(regexMediumLow1) || password.match(regexMediumLow2))
-      security = "Medium-low";
-    if (password.match(regexMediumHigh)) security = "Medium-high";
-    if (password.match(regexHigh)) security = "High";
-  }
-  return security;
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z\d]/].filter((regex) =>
+    regex.test(password)
+  ).length;
+  return ["baja", "baja", "media", "buena", "alta"][kinds];
 };
 
-const PasswordSecurity = ({ password }) => {
-  return (
-    <div>
-      {password.length >= 6 && (
-        <p className={styles[checkSecurity(password)]}>
-          Password Security: {checkSecurity(password)}
-        </p>
-      )}
-    </div>
+const PasswordSecurity = ({ password }) =>
+  password.length >= 6 && (
+    <p role="status">
+      Seguridad de la contraseña: <strong>{checkSecurity(password)}</strong>
+    </p>
   );
-};
 
 export default PasswordSecurity;

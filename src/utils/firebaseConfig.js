@@ -1,6 +1,5 @@
 import { initializeApp } from "firebase/app";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import validateCreateProduct from "./validateCreateProduct";
 import {
   getAuth,
   createUserWithEmailAndPassword,
@@ -9,11 +8,9 @@ import {
 } from "firebase/auth";
 import { postFindOrCreate } from "../request/clients";
 import { setUserInfoAction, showError } from "../redux/actions";
-import { ADMIN, CLIENT } from "./roles";
-import { validateUpdateUser } from "./validateUpdateUser";
+import { roleFor } from "./roles";
+import { getStoredCart, store } from "./storage";
 import { getCart } from "../request/cart";
-import validateCreateProfessional from "./validateCreateProfessional";
-import validateCreateService from "./validateCreateService";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAACot6qy29p4K1ra6oQ_1CGVjDTbe0dsw",
@@ -40,144 +37,68 @@ export const singUpWithMail = async (username, password) => {
   return await signInWithEmailAndPassword(auth, username, password);
 };
 
-// para subir una imagen al storage
+const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
-export const upload = async (
-  archivo,
-  setProductData,
-  productData,
-  setErrors
-) => {
-  // crea una referencia al archivo
-  const archivoRef = ref(storage, `images/${archivo.name}`);
-  // sube el archivo a esa referencia
-  await uploadBytes(archivoRef, archivo);
-  // devuelve la url del archivo
-  const url = await getDownloadURL(archivoRef);
-
-  setProductData({ ...productData, image: url });
-  validateCreateProduct({ ...productData, image: url }, setErrors);
-};
-export const uploadProfessionalPhoto = async (
-  archivo,
-  setCreationInfo,
-  creationInfo,
-  setErrors
-) => {
-  // crea una referencia al archivo
-  const archivoRef = ref(storage, `images/${archivo.name}`);
-  // sube el archivo a esa referencia
-  await uploadBytes(archivoRef, archivo);
-  // devuelve la url del archivo
-  const url = await getDownloadURL(archivoRef);
-
-  console.log(url);
-
-  setCreationInfo({ ...creationInfo, imageProfessional: url });
-  validateCreateProfessional(
-    { ...creationInfo, imageProfessional: url },
-    setErrors
-  );
-};
-export const uploadServicePhoto = async (
-  archivo,
-  setCreationInfo,
-  creationInfo,
-  setErrors
-) => {
-  // crea una referencia al archivo
-  const archivoRef = ref(storage, `images/${archivo.name}`);
-  // sube el archivo a esa referencia
-  await uploadBytes(archivoRef, archivo);
-  // devuelve la url del archivo
-  const url = await getDownloadURL(archivoRef);
-
-  // console.log(url);
-
-  setCreationInfo({ ...creationInfo, imageService: url });
-  validateCreateService({ ...creationInfo, imageService: url }, setErrors);
-};
-
-export const uploadProfilePicture = async (
-  archivo,
-  setUpdatedData,
-  updatedData,
-  setErrors,
-  visibleInputs
-) => {
-  // crea una referencia al archivo
-  const archivoRef = ref(storage, `images/${archivo.name}`);
-  // sube el archivo a esa referencia
-  await uploadBytes(archivoRef, archivo);
-  // devuelve la url del archivo
-  const url = await getDownloadURL(archivoRef);
-
-  setUpdatedData({ ...updatedData, image: url });
-  setErrors(
-    validateUpdateUser(
-      { ...updatedData, image: url },
-      visibleInputs,
-      updatedData
-    )
-  );
-};
-
-export const loginWithGoogleFirebase = async (
-  usuarioFirebase,
-  dispatch,
-  navigate,
-  locationNow
-) => {
+//* Valida la imagen, la sube con un nombre único y devuelve su url.
+//* Si algo falla lanza un error con el texto para mostrar
+export const uploadImage = async (file) => {
+  if (!IMAGE_TYPES[file.type])
+    throw new Error("Usa una imagen JPG, PNG o WebP.");
+  if (file.size > MAX_IMAGE_SIZE)
+    throw new Error("La imagen debe pesar menos de 5 MB.");
   try {
-    // recibe el usuario de google y lo busca/crea en la bdd
-    const response = await postFindOrCreate({
-      email: usuarioFirebase.email,
-      fullName: usuarioFirebase.displayName,
-      phone: usuarioFirebase.phoneNumber,
-      image: usuarioFirebase.image || null,
-    });
-    if (!response) return;
-    const dbClient = response.data;
-    if (dbClient.banned) {
-      navigate("/");
-      dispatch(
-        showError({
-          tittle: "Banned-user",
-          message: "Sory, looks like you've been banned",
-        })
-      );
-      return;
-    }
-
-    const userData = {
-      id: dbClient.id,
-      name: dbClient.fullName,
-      email: usuarioFirebase.email,
-      rol: CLIENT,
-    };
-
-    if (
-      userData.email === "beautifyfinalproyect@gmail.com" ||
-      userData.email === "BeautifyStaff@hotmail.com"
-    ) {
-      userData.rol = ADMIN;
-    }
-
-    localStorage.setItem("userData", JSON.stringify(userData));
-    //Se chequea previamente si hay algo en el localStorage porque sino lo borra
-    const cartLS = JSON.parse(localStorage.getItem("cart")) || [];
-    if (cartLS.length === 0) {
-      const cartSaved = await getCart(userData.id);
-      localStorage.setItem("cart", JSON.stringify(cartSaved.data));
-    }
-
-    // setear el estado global
-    dispatch(setUserInfoAction(userData));
-
-    // locationNow.pathname === "/" && navigate("/home");
-    return userData;
+    const imageRef = ref(
+      storage,
+      `images/${crypto.randomUUID()}.${IMAGE_TYPES[file.type]}`
+    );
+    await uploadBytes(imageRef, file, { contentType: file.type });
+    return await getDownloadURL(imageRef);
   } catch (error) {
-    navigate("/");
     console.log(error.message);
+    throw new Error("No pudimos subir la imagen. Vuelve a intentarlo.");
   }
+};
+
+export const loginWithGoogleFirebase = async (usuarioFirebase, dispatch) => {
+  // recibe el usuario de google y lo busca/crea en la bdd
+  const response = await postFindOrCreate({
+    email: usuarioFirebase.email,
+    fullName: usuarioFirebase.displayName,
+    phone: usuarioFirebase.phoneNumber,
+    image: usuarioFirebase.image || null,
+  });
+  if (!response) {
+    dispatch(
+      showError({
+        tittle: "No pudimos entrar con Google",
+        message: "Vuelve a intentarlo en un momento.",
+      })
+    );
+    return;
+  }
+  const dbClient = response.data;
+  if (dbClient.banned) {
+    dispatch(
+      showError({
+        tittle: "Tu cuenta está suspendida",
+        message: "Escríbenos si crees que es un error.",
+      })
+    );
+    return;
+  }
+
+  const userData = {
+    id: dbClient.id,
+    name: dbClient.fullName,
+    email: usuarioFirebase.email,
+    rol: roleFor(usuarioFirebase.email),
+  };
+  store("userData", userData);
+  // lo que ya había en el carrito local tiene prioridad sobre el guardado
+  if (!getStoredCart().length)
+    store("cart", (await getCart(userData.id))?.data || []);
+
+  dispatch(setUserInfoAction(userData));
+  return userData;
 };

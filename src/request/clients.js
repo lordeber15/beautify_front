@@ -52,7 +52,6 @@ export const getClientShops = async (clientId) => {
 
 export const banClient = async (clientId) => {
   try {
-    console.log(clientId);
     return await axios.patch(`/client/ban/${clientId}`);
   } catch (error) {
     console.log(error.message);

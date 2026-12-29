@@ -1,145 +1,73 @@
+import { sendEmailVerification } from "firebase/auth";
 import { createUserWithMail, singUpWithMail } from "../utils/firebaseConfig";
 import { createNewClient, getClient } from "../request/clients";
 import { getCart } from "../request/cart";
 import { setUserInfoAction, showError } from "../redux/actions";
-import { ADMIN, CLIENT } from "../utils/roles";
+import { ADMIN, roleFor } from "../utils/roles";
+import { store } from "../utils/storage";
 
-const handleSubmitLogin = async (
-  e,
-  dispatch,
-  setUserInfo,
-  creatingAccount,
-  navigate,
-  location,
-  handleLoginClick,
-  setCreatingAccount,
-  userInfo
-) => {
-  e.preventDefault();
+const MESSAGES = {
+  "auth/wrong-password": "El correo o la contraseña no coinciden.",
+  "auth/user-not-found": "El correo o la contraseña no coinciden.",
+  "auth/invalid-credential": "El correo o la contraseña no coinciden.",
+  "auth/email-already-in-use": "Ya hay una cuenta con ese correo. Inicia sesión.",
+  "auth/too-many-requests": "Hubo demasiados intentos. Espera unos minutos.",
+  "auth/network-request-failed": "No hay conexión. Revisa tu internet.",
+};
+const DEFAULT_MESSAGE = "No pudimos entrar. Vuelve a intentarlo en un momento.";
 
-  handleLoginClick();
-
-  const oldLocation = location.pathname;
-  navigate("/loading");
-
-  const name = userInfo.name;
-  const password = userInfo.password;
-  const email = userInfo.email;
-
-  setUserInfo({ name: "", password: "", email: "" });
+//* Inicia sesión o crea la cuenta. Devuelve el texto del error, si lo hay.
+//* Al guardar el usuario en el estado, la página de acceso redirige sola
+const handleSubmitLogin = async ({ name, email, password }, creatingAccount, dispatch) => {
   try {
-    // distinga si estamos creando una cuenta o haciendo el login
     if (creatingAccount) {
-      setCreatingAccount(false);
-
-      //* creamos el usuario en firebase
-      await createUserWithMail(email, password);
-      const createUser = {
-        fullName: name,
-        email: email,
-      };
-
-      // crea el usuario en la base de datos
-      const userCreated = await createNewClient(createUser);
+      const { user } = await createUserWithMail(email, password);
+      await sendEmailVerification(user).catch(() => {});
+      const created = await createNewClient({ fullName: name, email });
+      if (!created?.data) return DEFAULT_MESSAGE;
 
       const userData = {
-        id: userCreated.data.id,
-        name: userCreated.data.fullName,
-        email: createUser.email,
-        rol: CLIENT,
+        id: created.data.id,
+        name: created.data.fullName,
+        email,
+        rol: roleFor(email),
       };
-      if (
-        userData.email === "beautifyfinalproyect@gmail.com" ||
-        userData.email === "BeautifyStaff@hotmail.com"
-      )
-        userData.rol = ADMIN;
-
-      //Guarda el el local la info del usuario creado e inicializa el carrito
-      localStorage.setItem("userData", JSON.stringify(userData));
-      localStorage.setItem("cart", JSON.stringify([]));
-
+      store("userData", userData);
+      store("cart", []);
       dispatch(setUserInfoAction(userData));
-    } else {
-      // se loguea en firebase
-      await singUpWithMail(email, password);
-
-      // trae la info del usuario y de su carrito de la base de datos
-      const userCreated = await getClient(email);
-      // const cartSaved = await getCart(userCreated.data.id); //*el back si no tiene un carrito devuelve undefined
-      // const userCart = !cartSaved ? [] : cartSaved.data
-
-      // si el usuario está baneado lo manda pa su casa
-      if (userCreated.data.banned) {
-        navigate("/");
-        return dispatch(
-          showError({
-            tittle: "Banned-user",
-            message: "Sory, looks like you've been banned",
-          })
-        );
-      }
-
-      const userData = {
-        id: userCreated.data.id,
-        name: userCreated.data.fullName,
-        email: email,
-        rol: CLIENT,
-      };
-
-      //Guarda el el local la info del usuario y del carrito
-      if (
-        userData.email === "beautifyfinalproyect@gmail.com" ||
-        userData.email === "BeautifyStaff@hotmail.com"
-      ) {
-        userData.rol = ADMIN;
-      }
-
-      localStorage.setItem("userData", JSON.stringify(userData));
-      const cartSaved = await getCart(userData.id);
-      localStorage.setItem("cart", JSON.stringify(cartSaved.data));
-
-      // envía esa info del usuario al estado global
-      dispatch(setUserInfoAction(userData));
+      return;
     }
-    if (
-      email === "beautifyfinalproyect@gmail.com" ||
-      email === "BeautifyStaff@hotmail.com"
-    )
-      return navigate("/dashboardAdmin");
-    if (oldLocation === "/") navigate("/home");
-    else navigate(oldLocation);
-  } catch (error) {
-    navigate(oldLocation);
-    // mensajes de error personalizados
-    const ingresaConGooglePelotudo = "Firebase: Error (auth/wrong-password).";
-    const userNotFound = "Firebase: Error (auth/user-not-found).";
-    const emailInUse = "Firebase: Error (auth/email-already-in-use).";
-    const emailInDb = "User alredy exists in database";
-    if (error.message.includes(userNotFound)) {
-      dispatch(showError({ tittle: "Wrong-user", message: "User not found" }));
-    } else if (
-      error.message.includes(emailInUse) ||
-      error.message.includes(emailInDb)
-    ) {
-      dispatch(
-        showError({ tittle: "Wrong-user", message: "User alredy exists" })
-      );
-    } else if (error.message.includes(ingresaConGooglePelotudo)) {
-      dispatch(
-        showError({
-          tittle: "Wrong-password",
-          message: "Wrong data. Try loging in with google or another account",
-        })
-      );
-    } else
-      dispatch(
-        showError({
-          tittle: "An error has ocurred",
-          message: "Please try again",
-        })
-      );
 
+    const { user } = await singUpWithMail(email, password);
+    const client = (await getClient(email))?.data;
+    if (!client) return DEFAULT_MESSAGE;
+    if (client.banned)
+      return "Tu cuenta está suspendida. Escríbenos si crees que es un error.";
+
+    const userData = {
+      id: client.id,
+      name: client.fullName,
+      email,
+      rol: roleFor(email),
+    };
+    // el servidor sólo acepta administradores con el correo verificado
+    if (userData.rol === ADMIN && !user.emailVerified) {
+      await sendEmailVerification(user).catch(() => {});
+      dispatch(
+        showError({
+          tittle: "Verifica tu correo",
+          message:
+            "Te enviamos un enlace. Ábrelo y vuelve a iniciar sesión para usar el panel.",
+        })
+      );
+    }
+
+    store("userData", userData);
+    store("cart", (await getCart(userData.id))?.data || []);
+    dispatch(setUserInfoAction(userData));
+  } catch (error) {
     console.log(error.message);
+    return MESSAGES[error.code] || DEFAULT_MESSAGE;
   }
 };
 

@@ -1,55 +1,20 @@
-import { useEffect, useState } from "react";
-import styles from "./Checkout.module.css";
-import { Wallet } from "@mercadopago/sdk-react";
-import { Skeleton } from "@mui/material";
+import { useState } from "react";
+import Payment from "../../components/payment/Payment";
+import { getStoredCart } from "../../utils/storage";
 
 export default function Checkout() {
-  const [cart, setCart] = useState([]);
-  const [preferenceId, setPreferenceId] = useState(null);
-
-  useEffect(() => {
-    setPreferenceId(JSON.parse(localStorage.getItem("preference")));
-    setCart(JSON.parse(localStorage.getItem("cart")));
-  }, []);
-
-  let total = 0;
-  cart.length &&
-    cart.forEach((element) => {
-      total += (element.price - element.discount) * element.quantity;
-    });
+  const [cart] = useState(getStoredCart);
+  const total = cart.reduce(
+    (sum, item) => sum + (item.price - item.discount) * item.quantity,
+    0
+  );
   return (
-    <div className={styles.container}>
-      <div className={styles.aux}>
-        <div className={styles.pasarela}>
-          <div className={styles.resumen}>
-            <h1>Summary</h1>
-            <br />
-            <div className={styles.datos}>
-              <h4>Total price:</h4>
-              <h4>${total.toFixed(2)}</h4>
-            </div>
-            {/* <div className={styles.datos}>
-              <h4>Shipping:</h4>
-              <h4>${shipping}</h4>
-            </div>
-            <div className={styles.datos}>
-              <h4>Tax:</h4>
-              <h4>${tax}</h4>
-            </div>
-            <div className={styles.datos} style={{ marginTop: "50%" }}>
-              <h4>Total Amount to pay:</h4>
-              <h4>${totalPayment}</h4>
-            </div> */}
-          </div>
-          <div className={styles.mercadopago}>
-            {preferenceId ? (
-              <Wallet initialization={{ preferenceId: `${preferenceId}` }} />
-            ) : (
-              <Skeleton height={40} width={150} variant="rectangular" />
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <Payment
+      color="var(--rosa)"
+      title="Tu compra"
+      total={total}
+      backTo="/cart"
+      backText="Volver al carrito"
+    />
   );
 }
