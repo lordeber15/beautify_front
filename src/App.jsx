@@ -58,7 +58,8 @@ import Sales from "./views/Sales/Sales";
 
 //Para deploy
 import axios from "axios";
-axios.defaults.baseURL = "https://beautify-backend-czwb.onrender.com";
+axios.defaults.baseURL =
+  import.meta.env.VITE_API_URL || "https://beautify-backend-czwb.onrender.com";
 
 function App() {
   const locationNow = useLocation();

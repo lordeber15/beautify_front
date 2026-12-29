@@ -8,7 +8,7 @@ import {
   getTotalServices,
   getTotalAppointments,
   getTotalProfesionales,
-} from "../../request/homeDashboard/";
+} from "../../request/homeDashboard";
 import logo from "../../assets/images/logo-beautify-500x500.png";
 export const Resumen = () => {
   const colorRgb = "#030a10";
